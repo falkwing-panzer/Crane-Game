@@ -15,7 +15,12 @@ export interface StepInput {
   crane: CraneInput;
   drive: DriveInput;
   cmds: Cmd[];
+  /** Fase 30: el jugador 2 del tándem cooperativo (la otra grúa) */
+  p2?: PlayerInput;
 }
+
+/** Mandos de un jugador en un paso (fase 30) */
+export interface PlayerInput { crane: CraneInput; drive: DriveInput; cmds: Cmd[] }
 
 /** De dónde salen las entradas de cada paso (el jugador, una grabación, un guion) */
 export interface InputSource {
@@ -27,8 +32,13 @@ const sameCrane = (a: CraneInput, b: CraneInput) => a.slew === b.slew && a.luff 
   && a.fine === b.fine && (a.sl ?? 0) === (b.sl ?? 0) && (a.jib ?? 0) === (b.jib ?? 0) && (a.guide ?? 0) === (b.guide ?? 0);
 const sameDrive = (a: DriveInput, b: DriveInput) => a.throttle === b.throttle && a.steer === b.steer && a.fine === b.fine;
 
+const sameP2 = (a: PlayerInput | undefined, b: PlayerInput | undefined) =>
+  !a || !b ? !a && !b : !b.cmds.length && sameCrane(a.crane, b.crane) && sameDrive(a.drive, b.drive);
+const copyP2 = (p: PlayerInput | undefined, first: boolean): PlayerInput | undefined =>
+  p && { crane: { ...p.crane }, drive: { ...p.drive }, cmds: first ? [...p.cmds] : [] };
+
 /** Tramo de la grabación: `n` pasos seguidos con las mismas entradas (las acciones, solo en el primero) */
-interface Run { n: number; crane: CraneInput; drive: DriveInput; cmds: Cmd[] }
+interface Run { n: number; crane: CraneInput; drive: DriveInput; cmds: Cmd[]; p2?: PlayerInput }
 
 /**
  * Grabación de las entradas, comprimida por tramos (una hora con las teclas quietas es un tramo). `length` = pasos.
@@ -39,8 +49,12 @@ export class Recording {
 
   push(s: StepInput) {
     const last = this.runs[this.runs.length - 1];
-    if (last && !s.cmds.length && sameCrane(last.crane, s.crane) && sameDrive(last.drive, s.drive)) last.n++;
-    else this.runs.push({ n: 1, crane: { ...s.crane }, drive: { ...s.drive }, cmds: [...s.cmds] });
+    if (last && !s.cmds.length && sameCrane(last.crane, s.crane) && sameDrive(last.drive, s.drive) && sameP2(last.p2, s.p2)) last.n++;
+    else {
+      const r: Run = { n: 1, crane: { ...s.crane }, drive: { ...s.drive }, cmds: [...s.cmds] };
+      if (s.p2) r.p2 = copyP2(s.p2, true);
+      this.runs.push(r);
+    }
     this.length++;
   }
 
@@ -81,6 +95,7 @@ export class Recording {
         if (i >= runs.length) return null;
         const r = runs[i];
         const s: StepInput = { crane: { ...r.crane }, drive: { ...r.drive }, cmds: k === 0 ? [...r.cmds] : [] };
+        if (r.p2) s.p2 = copyP2(r.p2, k === 0);
         if (++k >= r.n) { i++; k = 0; }
         return s;
       },

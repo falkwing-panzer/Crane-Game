@@ -217,6 +217,7 @@ export class App {
     this.root.prepend(el);
     const ses = new Session(def, ctx.scene, make);
     const game = new GameStep(ses, input);
+    input.coop = ses.coop; // fase 30: el segundo mando es del jugador 2
     const view = new Presenter(ctx, ses, settings, el, sound, input, (u) => { void this.go(new URL(u, location.href).search); });
     // fase 28: compartir la repetición del turno desde los carteles de nivel completado y fallido
     if (!def.replay) view.lui.shareReplay = () => shareLink(ses, game, location.search, `${ses.L?.name ?? ''} · ${ses.units[0].T.name}`);

@@ -21,6 +21,8 @@ import { t } from '../i18n';
 export interface Controls {
   state(): CraneInput;
   drive(): DriveInput;
+  /** Fase 30: mandos del jugador 2 (tándem cooperativo); null sin mando para él */
+  p2?(): { crane: CraneInput; drive: DriveInput } | null;
 }
 
 /** Pasos entre instantáneas para rebobinar (1 s) y cuántas se guardan (10 s hacia atrás) */
@@ -92,6 +94,10 @@ export class GameStep {
   /** Acción de un toque: entra en el paso siguiente (si el turno no corre, se pierde) */
   push(cmd: Cmd) { this.queue.push(cmd); }
 
+  /** Fase 30: acción de un toque del jugador 2 (tándem cooperativo) */
+  push2(cmd: Cmd) { if (this.ses.coop) this.queue2.push(cmd); }
+  private queue2: Cmd[] = [];
+
   tick(dt: number) {
     this.inner(dt);
     this.interp.capture(this.ses.units);
@@ -103,7 +109,7 @@ export class GameStep {
 
   private inner(dt: number) {
     const { ses } = this;
-    if (!ses.running) { this.queue.length = 0; return; } // ficha, menú o cartel abiertos: todo quieto
+    if (!ses.running) { this.queue.length = 0; this.queue2.length = 0; return; } // ficha, menú o cartel abiertos: todo quieto
     let inp = this.source?.next() ?? null;
     if (!inp && ses.replaying) {
       // fin de la repetición: no hay jugador que siga
@@ -115,7 +121,11 @@ export class GameStep {
     if (!inp) {
       this.source = null;
       inp = { crane: this.controls.state(), drive: this.controls.drive(), cmds: this.queue.splice(0) };
-    } else this.queue.length = 0;
+      if (ses.coop) {
+        const p2 = this.controls.p2?.() ?? null;
+        inp.p2 = { crane: p2?.crane ?? { ...IDLE }, drive: p2?.drive ?? { ...IDLE_DRIVE }, cmds: this.queue2.splice(0) };
+      }
+    } else { this.queue.length = 0; this.queue2.length = 0; }
     // estado de partida para reiniciar y rebobinar (antes del primer paso, y cada segundo)
     if (!this.start) this.start = this.snapshot();
     if (!ses.L && this.steps % REWIND_EVERY === 0 && this.ring[this.ring.length - 1]?.step !== this.steps) {
@@ -125,6 +135,9 @@ export class GameStep {
     this.rec.push(inp);
     this.steps++;
     for (const c of inp.cmds) runCommand(ses, c);
+    // fase 30: las del jugador 2 van a su grúa (la que no es la del jugador 1)
+    const u2 = ses.coop ? ses.units.find((u) => u !== ses.act) : undefined;
+    if (u2 && inp.p2) for (const c of inp.p2.cmds) runCommand(ses, c, u2);
     this.advance(dt, inp);
   }
 
@@ -134,7 +147,9 @@ export class GameStep {
     const { units, act, bus } = ses;
     for (const u of units) {
       const mine = u === act;
-      controlUnit(ses, u, dt, mine ? inp.crane : IDLE, mine ? inp.drive : IDLE_DRIVE);
+      // fase 30: en el cooperativo la otra grúa la maneja el jugador 2
+      const p2 = !mine && ses.coop ? inp.p2 : undefined;
+      controlUnit(ses, u, dt, mine ? inp.crane : p2?.crane ?? IDLE, mine ? inp.drive : p2?.drive ?? IDLE_DRIVE);
     }
     if (ses.multi) Physics.stepCrew(units.map((u) => ({ phys: u.phys, S: u.S, pose: u.pose, slR: u.C.slR })));
     else act.phys.step(act.S, act.pose, act.C.slR);

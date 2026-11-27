@@ -256,3 +256,15 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; font: 600 12p
 .replay-note { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; padding: 6px 14px; pointer-events: auto; max-width: calc(100% - 32px); }
 .replay-note small { color: #aab3bc; }
 .ed-right label:has(> input[type='checkbox']) { flex-direction: row; align-items: center; gap: 6px; color: #f2f4f6; }
+
+/* Fase 30: tándem cooperativo (pantalla dividida: un rótulo y la radio del señalero en cada mitad) */
+.coop { position: absolute; inset: 0; pointer-events: none; }
+.coop::before { content: ''; position: absolute; left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; background: rgba(15, 18, 22, 0.85); }
+.coop-half { position: absolute; top: 8px; width: 50%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.coop-half:first-child { left: 0; }
+.coop-half:last-child { right: 0; }
+.coop-half b { background: rgba(20, 24, 29, 0.78); border-radius: 6px; padding: 3px 10px; font-size: 13px; }
+.coop-radio { font-size: 18px; font-weight: 600; color: #f0bb27; text-shadow: 0 1px 3px #000; min-height: 1em; }
+.coop-radio.stop { color: #ff6b5a; }
+/* el panel del jugador 1 en su mitad (el de la otra grúa, abajo a la derecha, es el del jugador 2) */
+.session.coop-on #data { right: calc(50% + 10px); }

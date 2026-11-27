@@ -861,6 +861,17 @@ export const es = {
       amarre: ['De viaje', 'Conduce 1 km con el gancho amarrado al frente.'],
     } as Record<string, [string, string]>,
   },
+  /** Fase 30: tándem cooperativo */
+  coop: {
+    p1: (name: string) => `Jugador 1 · ${name}`,
+    p2: (name: string) => `Jugador 2 · ${name}`,
+    noPad: 'Jugador 2: conecta un mando y pulsa un botón',
+    p2cam: (mode: string) => `Jugador 2 · ${mode}`,
+    menu: 'Tándem para dos',
+    menuText: 'dos jugadores en el mismo ordenador: teclado y mando, o dos mandos',
+    btn: 'Dos jugadores',
+    help: 'Tándem para dos: el jugador 1 maneja la grúa de la izquierda con el teclado (o el primer mando); el jugador 2, la de la derecha con un mando (con dos mandos, el segundo). Y del mando 2 cambia su cámara.',
+  },
   /** Fase 29: selector de idioma */
   lang: {
     label: 'Idioma',

@@ -836,6 +836,16 @@ export const en: Lang = {
       amarre: ['On the road', 'Drive 1 km with the hook tied to the front.'],
     } as Record<string, [string, string]>,
   },
+  coop: {
+    p1: (name: string) => `Player 1 · ${name}`,
+    p2: (name: string) => `Player 2 · ${name}`,
+    noPad: 'Player 2: connect a gamepad and press a button',
+    p2cam: (mode: string) => `Player 2 · ${mode}`,
+    menu: 'Tandem for two',
+    menuText: 'two players on the same computer: keyboard and gamepad, or two gamepads',
+    btn: 'Two players',
+    help: 'Tandem for two: player 1 operates the crane on the left with the keyboard (or the first gamepad); player 2, the one on the right with a gamepad (with two gamepads, the second one). Y on gamepad 2 changes their camera.',
+  },
   lang: {
     label: 'Language',
   },

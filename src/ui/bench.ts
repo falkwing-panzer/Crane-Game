@@ -24,6 +24,8 @@ export const BENCH_CASES: BenchCase[] = [
   { name: 'Nivel 24 · loma', search: '?nivel=24' },
   { name: 'Nivel 25 · noche', search: '?nivel=25' },
   { name: 'Nivel 26 · atardecer', search: '?nivel=26' },
+  // fase 30: el nivel 14 con dos jugadores y pantalla dividida (la escena se dibuja dos veces)
+  { name: 'Nivel 14 · dos jugadores', search: '?nivel=14&coop=1' },
 ];
 
 export interface BenchRow {

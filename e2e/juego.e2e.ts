@@ -46,11 +46,11 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('menú: los 26 trabajos, las dos pruebas libres, las 6 lecciones y los 3 exámenes', async ({ page }) => {
+test('menú: los 26 trabajos, las tres pruebas libres (fase 30: tándem para dos), las 6 lecciones y los 3 exámenes', async ({ page }) => {
   const log = watchConsole(page);
   await open(page);
   await ready(page);
-  await expect(page.locator(JOBS)).toHaveCount(28);
+  await expect(page.locator(JOBS)).toHaveCount(29);
   await expect(page.locator('.levels.school a.lvl')).toHaveCount(9);
   await expect(page.locator('a.lvl.daily')).toHaveCount(3); // reto diario, carrera y editor (fase 28)
   await expect(page.locator('#lcard h2')).toHaveText('Elige un trabajo');
@@ -67,7 +67,7 @@ test('ir a un nivel desde el menú no recarga la página', async ({ page }) => {
   await expect(page.locator('#l-start')).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { marca?: number }).marca)).toBe(1);
   await page.goBack();
-  await expect(page.locator(JOBS)).toHaveCount(28);
+  await expect(page.locator(JOBS)).toHaveCount(29);
   expect(log).toEqual([]);
 });
 
@@ -117,6 +117,29 @@ test('prueba libre en tándem: dos grúas y Tab cambia de grúa', async ({ page 
   const title = await page.locator('#data .title').innerText();
   await page.keyboard.press('Tab');
   await expect(page.locator('#data .title')).not.toHaveText(title);
+  expect(log).toEqual([]);
+});
+
+test('tándem para dos (fase 30): pantalla dividida, Tab no cambia de grúa y el mando 2 es del jugador 2', async ({ page }) => {
+  const log = watchConsole(page);
+  // un mando simulado: con uno solo es del jugador 2 (el jugador 1 usa el teclado)
+  await page.addInitScript(() => {
+    const pad = { id: 'Mando de prueba', connected: true, index: 0, axes: [0, 0, 0, 0], mapping: 'standard', timestamp: 0,
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0, touched: false })) };
+    (window as unknown as { __pad: typeof pad }).__pad = pad;
+    navigator.getGamepads = () => [pad as unknown as Gamepad];
+  });
+  await open(page, 'tandem=1&coop=1');
+  await ready(page);
+  await expect(page.locator('.coop-half')).toHaveCount(2);
+  await expect(page.locator('.coop-half b').nth(1)).toContainText('Jugador 2');
+  const title = await page.locator('#data .title').innerText();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#data .title')).toHaveText(title);
+  // botón Y del mando 2: cambia la cámara de su mitad (el aviso lo dice)
+  await page.evaluate(() => { (window as unknown as { __pad: { buttons: { pressed: boolean; value: number }[] } }).__pad.buttons[3] = { pressed: true, value: 1 }; });
+  await expect(page.locator('#msg')).toContainText('Jugador 2');
+  await page.evaluate(() => { (window as unknown as { __pad: { buttons: { pressed: boolean; value: number }[] } }).__pad.buttons[3] = { pressed: false, value: 0 }; });
   expect(log).toEqual([]);
 });
 

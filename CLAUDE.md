@@ -278,6 +278,10 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
 - **Fase 29** (inglés; Jesús pidió hacer las opcionales sin esperar): todo el juego en inglés, con selector de idioma
   en la columna izquierda del HUD (guardado; por defecto el del navegador). Pruebas en `i18n/i18n.test.ts` (mismas
   claves, ningún texto en español en inglés, cada texto de los datos traducido) y un caso nuevo en `e2e/juego.e2e.ts`.
+- **Fase 30** (tándem cooperativo local, sin esperar aprobación): `?coop=1` en el nivel 14, el 23 y la prueba libre en
+  tándem (tarjeta "Tándem para dos" en el menú y botón "Dos jugadores" en la ficha). Jugador 1 con el teclado (o el
+  primer mando) en la mitad izquierda; jugador 2 con un mando en la derecha; señalero con una orden para cada uno.
+  Pruebas en `game/coop.test.ts` (mandos y acciones a su grúa, repetición exacta, señales) y un caso en Playwright.
 
 ### Mapa del código
 - `src/crane/cranes.ts`: `CRANES` (las 11 grúas; el literal se copió tal cual de la referencia y una prueba lo compara),
@@ -513,6 +517,10 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   formato del idioma), `i18n/en.ts` (tipo `Lang`), `i18n/data.en.ts` (`DATA_EN`: texto en español → inglés),
   `i18n/dataTexts.ts` (solo pruebas: junta los textos de los datos). Selector `#lang` en `Presenter`. `index.html`
   pone la pantalla de carga en inglés antes del JS. `t.career.fines` (las multas son claves en `settle`).
+- Fase 30: `SessionDef.coop`/`Session.coop`, `StepInput.p2` (`PlayerInput`; la grabación lo guarda por tramos),
+  `Controls.p2`, `GameStep.push2`, `runCommand(ses, cmd, u)`, `Input.coop`/`p2()`/`onP2` (segundo mando),
+  `render/splitView.ts` (`SplitView`: cámara del jugador 2 y dibujo en dos mitades; `restore` al desmontar),
+  `tandemSignal`/`TANDEM_TOL` en `game/signals.ts`, `Presenter.cycle2`/`coopRadio`, `Hud.coop`, textos en `t.coop`.
 - `src/ui/input.ts`, `hud.ts`: teclas, HUD y cartel de vuelco. En desarrollo, `window.__gruas` (S, C, phys, ctx, dyn, pose,
   cut…, de la grúa que se maneja; `units`, todas) y `__gruas.advance(s)`, que avanza la simulación sin `requestAnimationFrame` (el panel oculto del navegador no
   dibuja cuadros; así se puede probar desde la consola).
@@ -1153,6 +1161,15 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   por el prefijo). **Si se añade o cambia un texto de datos, añadir su traducción a `data.en.ts`** (la prueba avisa).
   Las teclas fijas de esos textos ("(B)", "W") siguen siendo las de por defecto en los dos idiomas. Lo que escribe el
   jugador en el editor no se traduce. Los nombres de las grúas no cambian. Playwright corre en `es-ES`.
+- **Tándem para dos (fase 30)**, decisiones del juego: con un solo mando, el mando es del jugador 2 y el 1 usa el
+  teclado; con dos, el primero es del 1 y el segundo del 2 (sin teclado para el 2). Tab no hace nada (cada uno su
+  grúa). Pantalla dividida a lo ancho (izquierda / derecha), la escena dos veces por cuadro; la mitad del jugador 2
+  no rehace el mapa de sombras (usa el encuadrado para el 1: lejos de él, sin sombras) y no hay recuadro del gancho.
+  Su cámara: seguimiento detrás de la superestructura, cabina o gancho (Y de su mando). Señalero: solo con la
+  carga enganchada; si el cable de una grúa se aparta más de 2° de la vertical, le pide girar o mover la pluma hacia
+  donde está el gancho (el tiro lateral falla a 6°); con el LMI ≥ 95 %, "para". Solo interfaz (no se graba). La
+  grabación lleva las entradas de los dos (las repeticiones del cooperativo salen iguales). Las estadísticas son del jugador 1;
+  la vibración se apaga (con un solo mando, el mando es del jugador 2).
 - **Repeticiones (fase 28)**: son la grabación de la fase 15 desde el principio del turno + la URL de la partida;
   al abrirla se monta la misma partida y se vuelve a simular. Van detrás de `#` (pueden ser largas y no se mandan al
   servidor). Seguir una partida guardada o rebobinar deja el turno sin repetición (`cleanRun`). Mientras se ve no
@@ -1305,6 +1322,10 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
 - Fase 28: sin cambios en draw calls (el editor es un lienzo 2D sobre el menú). Bundle `app.js` 963 → 986 kB (256 kB comprimido).
 - Fase 29: sin cambios en el dibujo. Los textos van en un trozo aparte, `i18n` (108 kB), que comparten la pantalla
   de carga y el juego.
+- Fase 30 (`?bench=1`, Chromium sin ventana sobre la Intel, 1920×1080, calidad alta): caso nuevo "Nivel 14 · dos
+  jugadores": 60 fps, peor cuadro 16,8 ms, 232 draw calls (145 con un jugador), ~178.000 triángulos (110.000),
+  render CPU 4,5 ms (2,4). El tiempo de GPU del banco no vale con la pantalla dividida (como con el recuadro). Los
+  demás casos, iguales que en la fase 27.
 
 ### Pendientes
 - Rapier: si una versión nueva da las fuerzas de las juntas, cambiar la tensión medida por la real (comparando antes).
@@ -1385,6 +1406,9 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
 - Fase 27: el aerogenerador no lo terminó ningún guion (solo la victoria con las piezas puestas a mano y el plan de
   izaje); los guiones del 25 y el 26 tardan bastante más que el par (el operador de guion obedece señales con
   movimientos finos). Jesús no ha revisado los pesos, el límite de viento ni la luz en la laptop.
+- Fase 30: nadie lo ha jugado con dos personas ni con dos mandos de verdad (las pruebas simulan el mando). El
+  jugador 2 no puede usar las cuerdas guía (el mando no las tiene) ni cambiar teclas. Repetir el nivel desde el
+  cartel vuelve sin `coop`.
 - Fase 29: el inglés lo escribió el juego (sin revisión de alguien nativo); la voz del señalero
   usa las voces del sistema del idioma elegido (sin comprobar en la laptop). Las cifras dentro de los textos de datos
   ("7,2 m") van traducidas a mano en `data.en.ts`.

@@ -30,6 +30,8 @@ import { RingsView } from '../render/ringsView';
 import { SchoolPanel, introHtml, loadSchool, markSchool, passedHtml } from './schoolUi';
 import { ChartPanel } from './chartPanel';
 import { HookPip } from '../render/hookPip';
+import { SplitView } from '../render/splitView';
+import { tandemSignal, type Signal } from '../game/signals';
 import { CAB_LAYER, CabScreen } from '../render/cabScreen';
 import { Aids } from '../render/aids';
 import { Rumble } from './rumble';
@@ -115,6 +117,8 @@ export class Presenter {
   /** Intensidad del sol sin lluvia (con lluvia se oscurece; se repone al desmontar) */
   private sunI: number;
   private daylight: Daylight | null = null;
+  /** Fase 30: tándem cooperativo (pantalla dividida y una radio por jugador) */
+  private split: { view: SplitView; radio: HTMLElement[]; last: (Signal | null | 'nopad')[]; hasPad: () => boolean } | null = null;
   /** Escuela (fase 19): panel del paso, aros y teclas resaltadas */
   private school: { panel: SchoolPanel; rings: RingsView; hl: string } | null = null;
 
@@ -153,6 +157,15 @@ export class Presenter {
     const any = (f: (T: CraneSpec, u: Unit) => boolean) => units.some((u) => f(u.T, u));
     const hud = this.hud = new Hud(root, act.T.name, act.id, MENU_IDS.map((k) => ({ id: k, name: CRANES[k].name })),
       { tele: any((T) => T.boom.max > T.boom.min), tower: any((T) => !!T.tower) }, showFps(import.meta.env.DEV, location.search));
+    hud.coop = ses.coop;
+    // fase 30: dos jugadores, pantalla dividida (izquierda la grúa del jugador 1, derecha la del 2)
+    if (ses.coop) {
+      root.classList.add('coop-on');
+      const tc = t.coop, other = units.find((u) => u !== act)!;
+      root.insertAdjacentHTML('beforeend', `<div class="coop"><div class="coop-half"><b>${tc.p1(act.T.name)}</b><span class="coop-radio"></span></div>` +
+        `<div class="coop-half"><b>${tc.p2(other.T.name)}</b><span class="coop-radio"></span></div></div>`);
+      this.split = { view: new SplitView(ctx.camera, camSize(specs)), radio: [...root.querySelectorAll<HTMLElement>('.coop-radio')], last: [undefined as never, undefined as never], hasPad: () => input.p2() !== null };
+    }
     // Ayuda de controles (fase 13): H o el botón "?"; solo las teclas de las grúas de esta partida
     this.help = new Help(root, {
       tele: any((T) => !T.tower && T.boom.max > T.boom.min), tower: any((T) => !!T.tower), outriggers: any((T) => !!T.out),
@@ -290,7 +303,8 @@ export class Presenter {
       }),
     );
 
-    if (def.freeTandem) hud.say(m.freeTandem, 5);
+    if (ses.coop) hud.say(t.coop.help, 7);
+    else if (def.freeTandem) hud.say(m.freeTandem, 5);
     else if (!L && !ses.lesson && !def.showMenu) {
       const T = act.T;
       hud.say(T.tower ? m.introTower(T.name) : T.superlift ? m.introSuperlift(T.name) : T.crawler ? m.introCrawler(T.name) : m.intro(T.name), 4);
@@ -371,12 +385,36 @@ export class Presenter {
 
   /** Manda una vibración al mando, si está encendida */
   private vibrate(fx: { strong: number; weak: number; ms: number } | null) {
-    if (fx && this.settings.vibracion) this.input.rumble(fx);
+    if (fx && this.settings.vibracion && !this.ses.coop) this.input.rumble(fx); // fase 30: el mando puede ser del jugador 2
   }
 
   /** Ancla del cable y eje de giro de una grúa en un cuadro (cámara del gancho) */
   private anchor(u: Unit, fu: { head: { x: number; y: number; z: number }; pose: import('../crane/pose').Pose }): HookAnchor {
     return { head: fu.head, piv: apply(fu.pose, { x: u.T.piv, y: 0, z: 0 }) };
+  }
+
+  /** Fase 30: botón Y del jugador 2 (cámara de su mitad) */
+  cycle2() {
+    if (!this.split) return '';
+    const m = this.split.view.cycle();
+    return t.coop.p2cam(m === 'seguir' ? t.camera.seguir : m === 'cabina' ? t.camera.cabina : t.camera.gancho);
+  }
+
+  /** Fase 30: una orden del señalero para cada jugador (solo interfaz) */
+  private coopRadio(f: Frame) {
+    const sp = this.split!, { units } = this.ses;
+    const order = [this.ses.act, units.find((u) => u !== this.ses.act)!];
+    order.forEach((u, k) => {
+      const fu = f.units[units.indexOf(u)];
+      const sig = k === 1 && !sp.hasPad() ? 'nopad' : this.ses.tipped(u) ? null : tandemSignal({
+        pivot: apply(fu.pose, { x: u.T.piv, y: 0, z: 0 }), tip: fu.head, hook: fu.hook.t, hooked: !!u.phys.attached,
+        lmi: u.dyn.lmi, tele: !u.T.tower && u.T.boom.max > u.T.boom.min,
+      });
+      if (sig === sp.last[k]) return;
+      sp.last[k] = sig;
+      sp.radio[k].textContent = sig === 'nopad' ? t.coop.noPad : sig ? `${t.rigger.radio}: ${t.rigger.say[sig]}` : '';
+      sp.radio[k].classList.toggle('stop', sig === 'para');
+    });
   }
 
   /** ¿Se está viendo la repetición? */
@@ -514,6 +552,12 @@ export class Presenter {
     const fa = f.units[units.indexOf(act)];
     if (rp) this.replayCam(fa, dt);
     else this.cam.update(dt, fa.S, fa.pose, this.anchor(act, fa));
+    const split = this.split && !rp ? this.split : null;
+    const p2 = split ? units.find((u) => u !== act)! : null;
+    if (split && p2) {
+      const f2 = f.units[units.indexOf(p2)];
+      split.view.update(dt, f2.S, f2.pose, p2.crane.eye(f2.S), this.anchor(p2, f2));
+    }
     this.lod.update(ctx.camera, ctx.renderer.domElement.height);
     const work = Math.max(Math.abs(ki.slew), Math.abs(ki.luff), Math.abs(ki.tele), Math.abs(ki.jib ?? 0), Math.abs(ki.sl ?? 0),
       act.S.cw !== act.S.cwT || act.S.yg !== act.S.ygT || act.S.jg !== act.S.jgT || act.S.er !== act.S.erT || (act.S.out > 0 && act.S.out < 1) ? 1 : 0);
@@ -527,9 +571,14 @@ export class Presenter {
     if (cabin !== this.inCab) { this.inCab = cabin; hud.setCabin(cabin); }
     this.drawAids(fa, f);
     this.cabScreen.update(ctx.camera, cabin, cabin ? this.cabData() : null);
-    ctx.renderer.render(ctx.scene, ctx.camera);
-    // recuadro de la cámara del gancho (no en la vista del gancho: sería la misma imagen)
-    if (this.pip.on && (this.cam.mode !== 'gancho' || rp)) {
+    if (split) split.view.render(ctx.renderer, ctx.scene, ctx.camera);
+    else {
+      if (this.split) SplitView.restore(ctx.renderer, ctx.camera); // repetición del fallo: a pantalla completa
+      ctx.renderer.render(ctx.scene, ctx.camera);
+    }
+    if (split) this.coopRadio(f);
+    // recuadro de la cámara del gancho (no en la vista del gancho: sería la misma imagen; no en la pantalla dividida)
+    if (this.pip.on && !split && (this.cam.mode !== 'gancho' || rp)) {
       const info = ctx.renderer.info.render, c0 = info.calls, t0 = info.triangles;
       const add = this.pip.render(ctx.renderer, ctx.scene, this.anchor(act, fa));
       info.calls = c0 + add.calls;
@@ -665,5 +714,6 @@ export class Presenter {
     this.pip.dispose();
     this.toast.dispose();
     this.safety.dispose();
+    if (this.split) SplitView.restore(this.ctx.renderer, this.ctx.camera);
   }
 }

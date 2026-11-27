@@ -20,6 +20,15 @@ export class Input {
   /** se avisó de que hay un mando conectado */
   onPad: (name: string) => void = () => {};
   private padName = '';
+  /**
+   * Fase 30: tándem cooperativo. El jugador 2 maneja la otra grúa con un mando: con dos mandos, el segundo (el
+   * jugador 1 usa el teclado o el primero); con uno solo, ese (el jugador 1, el teclado).
+   */
+  coop = false;
+  private pad2: PadAxes | null = null;
+  private pad2Prev: boolean[] = [];
+  /** Botón de un toque del jugador 2 */
+  onP2: (a: PadAction) => void = () => {};
   onHook: () => void = () => {};
   /** X: reponer la carga (ayuda de prueba, no está en la referencia) */
   onReset: () => void = () => {};
@@ -125,8 +134,10 @@ export class Input {
    * mismos avisos que las teclas.
    */
   poll() {
-    const gp = typeof navigator !== 'undefined' && navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g && g.connected) : null;
-    if (!gp) { this.pad = null; this.padPrev = []; this.padName = ''; return; }
+    const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? [...navigator.getGamepads()].filter((g): g is Gamepad => !!g && g.connected) : [];
+    const gp = this.coop ? (pads.length >= 2 ? pads[0] : null) : pads[0] ?? null;
+    this.poll2(this.coop ? pads[pads.length >= 2 ? 1 : 0] ?? null : null);
+    if (!gp) { this.pad = null; this.padPrev = []; this.padName = this.coop ? this.padName : ''; return; }
     if (this.paused) { this.pad = null; this.padPrev = pressedList(gp.buttons); return; }
     if (gp.id !== this.padName) { this.padName = gp.id; this.onPad(gp.id); }
     this.pad = padAxes(gp.axes, gp.buttons);
@@ -136,6 +147,24 @@ export class Input {
     };
     for (const a of padEdges(this.padPrev, gp.buttons)) act[a]();
     this.padPrev = pressedList(gp.buttons);
+  }
+
+  /** Mando del jugador 2 (fase 30) */
+  private poll2(gp: Gamepad | null) {
+    if (!gp || this.paused) { this.pad2 = null; this.pad2Prev = gp ? pressedList(gp.buttons) : []; return; }
+    this.pad2 = padAxes(gp.axes, gp.buttons);
+    for (const a of padEdges(this.pad2Prev, gp.buttons)) this.onP2(a);
+    this.pad2Prev = pressedList(gp.buttons);
+  }
+
+  /** Mandos del jugador 2 (fase 30); null sin su mando */
+  p2(): { crane: CraneInput; drive: DriveInput } | null {
+    const p = this.pad2;
+    if (!p) return null;
+    return {
+      crane: { slew: p.slew, luff: p.luff, tele: p.tele, hoist: p.hoist, fine: p.fine, sl: p.sl, jib: p.jib, guide: 0 },
+      drive: { throttle: p.throttle, steer: p.steer, fine: p.fine },
+    };
   }
 
   /**

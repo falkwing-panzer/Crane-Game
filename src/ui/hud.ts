@@ -168,12 +168,15 @@ export class Hud {
     this.title = title;
   }
 
+  /** Fase 30: tándem cooperativo (la otra grúa es del jugador 2, no se cambia con Tab) */
+  coop = false;
+
   /** Tándem: resumen de la otra grúa (null = ocultar) */
   other(o: { name: string; lmi: number; tension: number; share: number | null; tiltDeg: number; tipped: boolean; sideDeg?: number | null } | null) {
     this.otherEl.hidden = !o;
     if (!o) return;
     const f = (v: number, d = 1) => num(v, d);
-    this.otherEl.innerHTML = `<div class="title">${withKeys(h.otherTitle(o.name))}</div>` +
+    this.otherEl.innerHTML = `<div class="title">${this.coop ? t.coop.p2(o.name) : withKeys(h.otherTitle(o.name))}</div>` +
       (o.tipped ? `<div class="cut">${h.tippedBadge}</div>` :
         (this.expert ? '' : lmiRow(o.lmi)) +
         (o.tiltDeg > 0.05 ? `<div class="bad">${h.lifting(f(o.tiltDeg))}</div>` : '') +

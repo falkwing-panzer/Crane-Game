@@ -210,7 +210,8 @@ export class LevelUi {
           <span class="stars">${starText(r?.stars ?? 0)}${medalHtml(sm[i])}</span><small>${r ? tl.record(fmt(r.time)) : tl.par(fmt(L.par))}</small></a>`;
       }).join('')}
       <a class="lvl free" href="${levelUrl(0)}"><small>${tl.noGoal}</small><b>${tl.free}</b><small>${tl.freeText}</small></a>
-      <a class="lvl free" href="${homeUrl({ tandem: '1' })}"><small>${tl.noGoal}</small><b>${tl.freeTandem}</b><small>${tl.freeTandemText}</small></a></div>
+      <a class="lvl free" href="${homeUrl({ tandem: '1' })}"><small>${tl.noGoal}</small><b>${tl.freeTandem}</b><small>${tl.freeTandemText}</small></a>
+      <a class="lvl free" href="${homeUrl({ tandem: '1', coop: '1' })}"><small>${tl.noGoal}</small><b>${t.coop.menu}</b><small>${t.coop.menuText}</small></a></div>
       <div class="row"><button class="btn" id="l-progress">${t.progress.menuBtn}</button></div>`);
     this.card.querySelector<HTMLButtonElement>('#l-progress')!.onclick = () => this.progress();
   }
@@ -242,7 +243,7 @@ export class LevelUi {
           <small>${dtext(c.size)}${c.id === L.rec ? tl.recommended : ''}</small><b>${c.name}</b>
           <small>${tl.craneLine(c.structMax, boom)}</small><em class="${ok ? '' : 'why'}">${ok ? dtext(c.note) : why}</em></button>`;
       }).join('')}</div>`}
-      <div class="row"><a class="btn" href="${homeUrl()}">${tl.menuBtn}</a>${job?.kind === 'obra' ? `<a class="btn" href="${location.pathname}?editor=${job.url.slice('?obra='.length)}">${t.editor.edit}</a>` : ''}${L.tandem || L.crew ? '' : `<button class="btn" id="l-plan">${t.plan.open}</button>`}${cont ? `<button class="btn" id="l-cont">${tl.cont(fmt(cont.t), cont.crane)}</button>` : ''}<button class="btn primary" id="l-start">${tl.start}</button></div>`);
+      <div class="row"><a class="btn" href="${homeUrl()}">${tl.menuBtn}</a>${job?.kind === 'obra' ? `<a class="btn" href="${location.pathname}?editor=${job.url.slice('?obra='.length)}">${t.editor.edit}</a>` : ''}${L.tandem || L.crew ? '' : `<button class="btn" id="l-plan">${t.plan.open}</button>`}${cont ? `<button class="btn" id="l-cont">${tl.cont(fmt(cont.t), cont.crane)}</button>` : ''}${L.tandem && !job && !new URLSearchParams(location.search).has('coop') ? `<a class="btn" href="${levelUrl(i + 1)}&coop=1">${t.coop.btn}</a>` : ''}<button class="btn primary" id="l-start">${tl.start}</button></div>`);
     const cb = this.card.querySelector<HTMLButtonElement>('#l-cont');
     if (cb && cont) cb.onclick = () => { this.close(); cont.go(); };
     this.card.querySelectorAll<HTMLButtonElement>('.copt').forEach((b) => {
