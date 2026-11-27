@@ -76,6 +76,9 @@ Fase 21: **V** tiene un modo más, **cámara del gancho** (orbital → seguimien
 Botón **Opciones** (columna izquierda): recuadro del gancho, vibración del mando, ayudas, modo experto, tamaño del HUD.
 **Esc** también salta la repetición del fallo.
 Fase 26: **Z / U** cuerdas guía (girar la carga colgada a la izquierda / derecha).
+Fase 29: selector **Idioma** en la columna izquierda (`?idioma=es|en`).
+Fase 30: tándem para dos (`?coop=1`): el **jugador 2** usa un mando (el mapa de siempre; **Y** cambia la cámara de su
+mitad; Tab no hace nada). Fase 32: **mandos táctiles** en celular y tableta (`?tactil=1` para forzarlos).
 
 ## Estado y decisiones
 Se trabaja por fases (ver `FASES.md`), con `/clear` entre fases. **Al cerrar cada fase, actualizar esta sección**
@@ -282,6 +285,10 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   tándem (tarjeta "Tándem para dos" en el menú y botón "Dos jugadores" en la ficha). Jugador 1 con el teclado (o el
   primer mando) en la mitad izquierda; jugador 2 con un mando en la derecha; señalero con una orden para cada uno.
   Pruebas en `game/coop.test.ts` (mandos y acciones a su grúa, repetición exacta, señales) y un caso en Playwright.
+- **Fase 32** (celular y tableta, sin esperar aprobación; la 31 espera a que Jesús elija servidor y cree la cuenta):
+  mandos táctiles (dos palancas en las esquinas de abajo y botones al lado), calidad baja por defecto en móviles,
+  instalable como app (manifiesto e iconos) y sin internet después de abrirlo una vez (service worker). Pruebas en
+  `ui/touch.test.ts` y dos casos en Playwright (celular emulado y sin red).
 
 ### Mapa del código
 - `src/crane/cranes.ts`: `CRANES` (las 11 grúas; el literal se copió tal cual de la referencia y una prueba lo compara),
@@ -521,6 +528,11 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   `Controls.p2`, `GameStep.push2`, `runCommand(ses, cmd, u)`, `Input.coop`/`p2()`/`onP2` (segundo mando),
   `render/splitView.ts` (`SplitView`: cámara del jugador 2 y dibujo en dos mitades; `restore` al desmontar),
   `tandemSignal`/`TANDEM_TOL` en `game/signals.ts`, `Presenter.cycle2`/`coopRadio`, `Hud.coop`, textos en `t.coop`.
+- Fase 32: `ui/touch.ts` (`TouchControls`: DOM y punteros; `stickValue`, `touchAxes` y `touchWanted` sin DOM;
+  `?tactil=1/0`), `Input.setTouch`/`touchTap` (los ejes táctiles cuentan como un mando), `isMobile` y
+  `loadSettings(…, mobile)` en `settings.ts`, clase `touch-on` en `#hud`. `public/` (manifiesto, `icon.svg`,
+  `icon-192/512.png`), `offline.ts` en la raíz (plugin de Vite: escribe `dist/sw.js` al compilar) con el código en
+  `src/ui/swSource.ts`; `main.ts` lo registra en producción. Textos en `t.touch`.
 - `src/ui/input.ts`, `hud.ts`: teclas, HUD y cartel de vuelco. En desarrollo, `window.__gruas` (S, C, phys, ctx, dyn, pose,
   cut…, de la grúa que se maneja; `units`, todas) y `__gruas.advance(s)`, que avanza la simulación sin `requestAnimationFrame` (el panel oculto del navegador no
   dibuja cuadros; así se puede probar desde la consola).
@@ -1170,6 +1182,16 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   donde está el gancho (el tiro lateral falla a 6°); con el LMI ≥ 95 %, "para". Solo interfaz (no se graba). La
   grabación lleva las entradas de los dos (las repeticiones del cooperativo salen iguales). Las estadísticas son del jugador 1;
   la vibración se apaga (con un solo mando, el mando es del jugador 2).
+- **Celular (fase 32)**, decisiones del juego: los mandos táctiles salen solos con pantalla táctil **sin** ratón ni
+  panel táctil (`(pointer: coarse)` y no `(any-pointer: fine)`: una laptop con pantalla táctil sigue con el teclado),
+  solo con el turno en marcha. Palanca izquierda giro/pluma (o marcha/dirección con 🚚), derecha cable/telescopio;
+  botones: gancho, estabilizadores, cámara, fino (se queda puesto), "Más" (lastre, Y-guy, montaje, tabla de cargas,
+  cambiar de grúa, ayuda). Sin plumín, superlift ni cuerdas guía en táctil. La línea de teclas se oculta y el HUD se
+  achica (×0,78) en pantallas pequeñas. Calidad baja por defecto en móvil (si no hay ajustes guardados).
+  **Sin internet**: el service worker guarda todos los archivos de `dist/` al instalarse y después sirve primero la
+  caché (las páginas, con cualquier consulta, son `index.html`; `ignoreVary` porque los módulos llevan `Origin`).
+  Una versión nueva se instala en la visita siguiente y se ve al recargar. Playwright bloquea el service worker
+  salvo en la prueba sin red. Iconos hechos por el juego (grúa sobre ruedas), pasados a PNG con Playwright.
 - **Repeticiones (fase 28)**: son la grabación de la fase 15 desde el principio del turno + la URL de la partida;
   al abrirla se monta la misma partida y se vuelve a simular. Van detrás de `#` (pueden ser largas y no se mandan al
   servidor). Seguir una partida guardada o rebobinar deja el turno sin repetición (`cleanRun`). Mientras se ve no
@@ -1406,6 +1428,12 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
 - Fase 27: el aerogenerador no lo terminó ningún guion (solo la victoria con las piezas puestas a mano y el plan de
   izaje); los guiones del 25 y el 26 tardan bastante más que el par (el operador de guion obedece señales con
   movimientos finos). Jesús no ha revisado los pesos, el límite de viento ni la luz en la laptop.
+- Fase 32: no se probó en un celular de verdad (solo Chromium con el celular emulado); falta ver el rendimiento en
+  un móvil y si la instalación como app funciona en Android e iOS desde GitHub Pages. El nivel 1 no se terminó con
+  los mandos táctiles (la prueba mueve la palanca y baja el gancho).
+- Playwright en local (fase 32): con toda la batería, "nivel 6: consola limpia" falló una vez por un error del
+  dispositivo de audio de Chromium ("The AudioContext encountered an error from the audio device…"), no del juego;
+  sola pasó 3 de 3. Si se repite en la acción, filtrarlo como el ruido del driver.
 - Fase 30: nadie lo ha jugado con dos personas ni con dos mandos de verdad (las pruebas simulan el mando). El
   jugador 2 no puede usar las cuerdas guía (el mando no las tiene) ni cambiar teclas. Repetir el nivel desde el
   cartel vuelve sin `coop`.

@@ -58,14 +58,20 @@ function isQuality(v: unknown): v is Quality {
 }
 
 /** Ajustes guardados (los que falten o estén mal, por defecto) y ?calidad= de la URL. */
-export function loadSettings(search = typeof location !== 'undefined' ? location.search : '', raw?: string | null): Settings {
+/**
+ * Fase 32: celular o tableta (pantalla táctil sin ratón): sin ajustes guardados, la calidad por defecto es baja (la
+ * calidad adaptativa de la fase 15 baja la resolución además si hace falta)
+ */
+export const isMobile = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+
+export function loadSettings(search = typeof location !== 'undefined' ? location.search : '', raw?: string | null, mobile = isMobile()): Settings {
   let saved: Partial<Settings> = {};
   try {
     const txt = raw !== undefined ? raw : localStorage.getItem(STORE);
     saved = JSON.parse(txt || '{}') || {};
   } catch { /* sin almacenamiento o dañado: por defecto */ }
   const s: Settings = {
-    calidad: isQuality(saved.calidad) ? saved.calidad : DEFAULTS.calidad,
+    calidad: isQuality(saved.calidad) ? saved.calidad : mobile ? 'bajo' : DEFAULTS.calidad,
     sonido: typeof saved.sonido === 'boolean' ? saved.sonido : DEFAULTS.sonido,
     volumen: typeof saved.volumen === 'number' && saved.volumen >= 0 && saved.volumen <= 1 ? saved.volumen : DEFAULTS.volumen,
     recuadro: bool(saved.recuadro, DEFAULTS.recuadro),

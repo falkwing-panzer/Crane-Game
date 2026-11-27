@@ -21,6 +21,8 @@ export default defineConfig({
     viewport: { width: 960, height: 540 },
     // fase 29: el juego sale en el idioma del navegador; las pruebas lo esperan en español (salvo la del inglés)
     locale: 'es-ES',
+    // fase 32: sin el service worker (guardaría la versión compilada en la caché); la prueba sin internet lo activa
+    serviceWorkers: 'block',
     launchOptions: {
       // sin gráfica en la acción: WebGL por software, pedido de forma explícita (si no, Chrome avisa en la consola)
       args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'],

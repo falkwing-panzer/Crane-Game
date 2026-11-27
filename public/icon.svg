@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Fase 32: icono de la app (grúa sobre ruedas con la pluma levantada y una carga) -->
+  <rect width="512" height="512" rx="96" fill="#1b2026"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- pluma -->
+    <path d="M150 330 L380 120" stroke="#f0bb27" stroke-width="34"/>
+    <path d="M150 330 L380 120" stroke="#c99a12" stroke-width="8"/>
+    <!-- cable y gancho -->
+    <path d="M380 120 L380 260" stroke="#d9dde1" stroke-width="6"/>
+    <rect x="345" y="262" width="70" height="52" rx="6" fill="#3d7ea6"/>
+    <!-- superestructura y chasis -->
+    <rect x="110" y="300" width="110" height="56" rx="10" fill="#f0bb27"/>
+    <rect x="70" y="350" width="300" height="46" rx="10" fill="#8e959c"/>
+    <rect x="300" y="318" width="70" height="40" rx="8" fill="#f0bb27"/>
+    <!-- ruedas -->
+    <circle cx="120" cy="404" r="30" fill="#2b2f36"/><circle cx="200" cy="404" r="30" fill="#2b2f36"/>
+    <circle cx="320" cy="404" r="30" fill="#2b2f36"/>
+    <circle cx="120" cy="404" r="11" fill="#aab3bc"/><circle cx="200" cy="404" r="11" fill="#aab3bc"/>
+    <circle cx="320" cy="404" r="11" fill="#aab3bc"/>
+  </g>
+</svg>

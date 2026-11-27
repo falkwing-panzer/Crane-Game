@@ -11,6 +11,14 @@ import { t } from './i18n';
  * nivel); `Presenter` dibuja, muestra el HUD y suena; `bindCommands` conecta las teclas; `Loop` reparte el tiempo y
  * se pausa solo (`autoPause`).
  */
+/**
+ * Fase 32: service worker (dist/sw.js, lo escribe offline.ts al compilar) para jugar sin internet después de abrirlo
+ * una vez. Solo en la versión compilada; ?bench lo deja fuera (mide la red de verdad).
+ */
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !new URLSearchParams(location.search).has('bench')) {
+  addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* sin service worker: se juega igual */ }); });
+}
+
 async function start() {
   bootStage(t.boot.engine, 0.3);
   const { App, initPhysics } = await import('./app');

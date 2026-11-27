@@ -872,6 +872,12 @@ export const es = {
     btn: 'Dos jugadores',
     help: 'Tándem para dos: el jugador 1 maneja la grúa de la izquierda con el teclado (o el primer mando); el jugador 2, la de la derecha con un mando (con dos mandos, el segundo). Y del mando 2 cambia su cámara.',
   },
+  /** Fase 32: mandos táctiles */
+  touch: {
+    left: 'giro · pluma', leftDrive: 'marcha · dirección', right: 'cable · telescopio',
+    drive: '🚚 Conducir', fine: 'Fino', more: '⋯ Más', hook: 'Gancho', outriggers: 'Estabiliz.', view: 'Cámara',
+    extra: { ballast: 'Lastre', yguy: 'Y-guy', mount: 'Montaje', chart: 'Tabla de cargas', switch: 'Cambiar de grúa', help: 'Ayuda' } as Record<string, string>,
+  },
   /** Fase 29: selector de idioma */
   lang: {
     label: 'Idioma',

@@ -846,6 +846,11 @@ export const en: Lang = {
     btn: 'Two players',
     help: 'Tandem for two: player 1 operates the crane on the left with the keyboard (or the first gamepad); player 2, the one on the right with a gamepad (with two gamepads, the second one). Y on gamepad 2 changes their camera.',
   },
+  touch: {
+    left: 'slew · boom', leftDrive: 'drive · steer', right: 'hoist · telescope',
+    drive: '🚚 Drive', fine: 'Fine', more: '⋯ More', hook: 'Hook', outriggers: 'Outriggers', view: 'Camera',
+    extra: { ballast: 'Ballast', yguy: 'Y-guy', mount: 'Rig up', chart: 'Load chart', switch: 'Switch crane', help: 'Help' } as Record<string, string>,
+  },
   lang: {
     label: 'Language',
   },

@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Simulador de grúas 3D</title>
+    <!-- Fase 32: instalable como app (manifiesto e iconos; el service worker lo registra main.ts) -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <meta name="theme-color" content="#1b2026" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <!-- Pantalla de carga (fase 13): va aquí, sin el JS del juego, para que salga mientras se descarga (~1,9 MB). -->
     <style>
       #boot { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center;

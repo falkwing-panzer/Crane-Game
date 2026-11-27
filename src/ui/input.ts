@@ -1,6 +1,7 @@
 import type { CraneInput } from '../crane/kinematics';
 import type { DriveInput } from '../crane/drive';
 import { padAxes, padEdges, pressedList, type PadAction, type PadAxes } from './gamepad';
+import type { TouchControls, TouchTap } from './touch';
 import { HOLD, codeIndex, loadKeys, normCode, useKeys, type Action, type HoldAction, type KeyMap, type TapAction } from './keys';
 
 export class Input {
@@ -29,6 +30,9 @@ export class Input {
   private pad2Prev: boolean[] = [];
   /** Botón de un toque del jugador 2 */
   onP2: (a: PadAction) => void = () => {};
+  /** Fase 32: mandos táctiles (si los hay); sus ejes cuentan como un mando cuando no hay mando de verdad */
+  private touch: TouchControls | null = null;
+  private tpad: PadAxes | null = null;
   onHook: () => void = () => {};
   /** X: reponer la carga (ayuda de prueba, no está en la referencia) */
   onReset: () => void = () => {};
@@ -136,6 +140,7 @@ export class Input {
   poll() {
     const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? [...navigator.getGamepads()].filter((g): g is Gamepad => !!g && g.connected) : [];
     const gp = this.coop ? (pads.length >= 2 ? pads[0] : null) : pads[0] ?? null;
+    this.tpad = this.touch && !this.paused ? this.touch.axes() : null;
     this.poll2(this.coop ? pads[pads.length >= 2 ? 1 : 0] ?? null : null);
     if (!gp) { this.pad = null; this.padPrev = []; this.padName = this.coop ? this.padName : ''; return; }
     if (this.paused) { this.pad = null; this.padPrev = pressedList(gp.buttons); return; }
@@ -147,6 +152,22 @@ export class Input {
     };
     for (const a of padEdges(this.padPrev, gp.buttons)) act[a]();
     this.padPrev = pressedList(gp.buttons);
+  }
+
+  /** Fase 32: conecta los mandos táctiles (sus botones llaman a los mismos avisos que las teclas) */
+  setTouch(tc: TouchControls) {
+    this.touch = tc;
+  }
+
+  /** Botón táctil (fase 32) */
+  touchTap(a: TouchTap) {
+    if (a === 'help') { this.onHelp(); return; }
+    if (this.paused) return;
+    const act: Record<Exclude<TouchTap, 'help'>, () => void> = {
+      hook: () => this.onHook(), outriggers: () => this.onOutriggers(), view: () => this.onView(), ballast: () => this.onBallast(),
+      yguy: () => this.onYGuy(), mount: () => this.onMount(), chart: () => this.onChart(), switch: () => this.onSwitch(),
+    };
+    act[a]();
   }
 
   /** Mando del jugador 2 (fase 30) */
@@ -180,7 +201,7 @@ export class Input {
   }
 
   state(): CraneInput {
-    const k = this.k, p = this.pad;
+    const k = this.k, p = this.pad ?? this.tpad;
     // la tecla manda; si no hay tecla, el mando (proporcional)
     const m = (key: number, pad: number | undefined) => (key !== 0 ? key : pad ?? 0);
     return {
@@ -190,7 +211,7 @@ export class Input {
   }
 
   drive(): DriveInput {
-    const k = this.k, p = this.pad;
+    const k = this.k, p = this.pad ?? this.tpad;
     const m = (key: number, pad: number | undefined) => (key !== 0 ? key : pad ?? 0);
     return { throttle: m(k.fw - k.bk, p?.throttle), steer: m(k.stl - k.str, p?.steer), fine: !!k.fine || !!p?.fine };
   }

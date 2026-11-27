@@ -15,6 +15,7 @@ import { GameStep } from './game/step';
 import { Loop } from './game/loop';
 import { Presenter } from './ui/presenter';
 import { bindCommands } from './ui/commands';
+import { TouchControls, touchWanted } from './ui/touch';
 import { autoPause } from './ui/autoPause';
 import { Sound } from './ui/audio';
 import { loadModels, type ModelFactory } from './render/models/load';
@@ -84,7 +85,10 @@ export class App {
     this.adaptive = params.has('pr') || params.has('bench') ? null : new AdaptiveScale();
     this.sound = new Sound(this.settings.sonido, this.settings.volumen);
     this.loop = new Loop((dt) => this.cur?.game.tick(dt), (dt, physMs) => this.draw(dt, physMs), FIXED_DT);
-    this.loop.onFrame = () => this.input.poll(); // mando (fase 11)
+    // fase 32: mandos táctiles en celulares y tabletas (solo con el turno en marcha)
+    const touch = touchWanted() ? new TouchControls(root, (a) => this.input.touchTap(a)) : null;
+    if (touch) { this.input.setTouch(touch); root.classList.add('touch-on'); }
+    this.loop.onFrame = () => { touch?.show(!!this.cur?.ses.running); this.input.poll(); }; // mando (fase 11)
     autoPause(this.loop, canvas, root, (on) => this.input.block('pausa', on), () => !!this.cur?.ses.running);
 
     // Enlaces internos (menú, ficha, carteles, "☰ Niveles"): sin recargar

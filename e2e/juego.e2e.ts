@@ -10,7 +10,7 @@ const LEVELS = Array.from({ length: 14 }, (_, i) => i + 1);
  * Avisos del WebGL por software de la prueba (SwiftShader), no del juego: el driver avisa de rendimiento cuando
  * Chrome lee la imagen para componer la página.
  */
-const DRIVER_NOISE = /GL Driver Message \(OpenGL, Performance/;
+const DRIVER_NOISE = /GL Driver Message \(OpenGL, Performance|Service Worker registration blocked by Playwright/;
 
 /** Todo lo que sale en la consola (salvo depuración y el ruido del driver) y los errores sin capturar */
 function watchConsole(page: Page) {
@@ -345,4 +345,50 @@ test('idioma (fase 29): en inglés sin textos en español; el selector cambia a 
   await expect(page.locator('#lcard h2')).toHaveText('Patio de contenedores');
   expect(await page.evaluate(() => localStorage.getItem('gruas-idioma'))).toBe('es');
   expect(log).toEqual([]);
+});
+
+test.describe('celular (fase 32)', () => {
+  test.use({ viewport: { width: 812, height: 375 }, hasTouch: true, isMobile: true });
+
+  test('pantalla táctil: los mandos salen solos al empezar el turno y la palanca derecha baja el gancho', async ({ page }) => {
+    const log = watchConsole(page);
+    await open(page, 'nivel=1');
+    await ready(page);
+    await expect(page.locator('.touch')).toBeHidden(); // en la ficha no
+    await page.locator('#l-start').click();
+    await expect(page.locator('.touch')).toBeVisible();
+    await expect(page.locator('.keys')).toBeHidden();
+    const cable = async () => Number((await page.locator('#data').innerText()).match(/Cable ([\d,]+) m/)![1].replace(',', '.'));
+    const c0 = await cable();
+    const b = (await page.locator('.stick.sr').boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height - 5, { steps: 4 });
+    await expect.poll(cable).toBeGreaterThan(c0 + 0.3);
+    await page.mouse.up();
+    expect(log).toEqual([]);
+  });
+});
+
+test.describe('sin internet (fase 32)', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('después de abrirlo una vez, el menú y un nivel cargan sin red', async ({ page, context }) => {
+    await open(page);
+    await ready(page);
+    // el service worker guardó todos los archivos
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await expect.poll(() => page.evaluate(async () => {
+      const k = (await caches.keys()).find((n) => n.startsWith('gruas-'));
+      return k ? (await (await caches.open(k)).keys()).length : 0;
+    })).toBeGreaterThan(10);
+    await context.setOffline(true);
+    await page.reload();
+    await ready(page);
+    await expect(page.locator('#lcard h2')).toHaveText('Elige un trabajo');
+    await page.goto('./?nivel=1&calidad=bajo');
+    await ready(page);
+    await expect(page.locator('#lcard h2')).toHaveText('Patio de contenedores');
+    await context.setOffline(false);
+  });
 });
