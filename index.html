@@ -27,6 +27,19 @@
       <div class="bar"><u></u></div>
       <p id="boot-text">Cargando… descargando el juego</p>
     </div>
+    <script>
+      // Fase 29: la pantalla de carga en inglés si el juego va a estar en inglés (misma regla que i18n/index.ts)
+      (function () {
+        var q = new URLSearchParams(location.search).get('idioma'), s = null;
+        try { s = localStorage.getItem('gruas-idioma'); } catch (e) {}
+        var l = q === 'es' || q === 'en' ? q : s === 'es' || s === 'en' ? s : /^es\b/i.test((navigator.languages || [])[0] || navigator.language || 'es') ? 'es' : 'en';
+        if (l !== 'en') return;
+        document.documentElement.lang = 'en';
+        document.title = '3D crane simulator';
+        document.querySelector('#boot h1').textContent = 'Crane simulator';
+        document.getElementById('boot-text').textContent = 'Loading… downloading the game';
+      })();
+    </script>
     <canvas id="c"></canvas>
     <div id="hud"></div>
     <script type="module" src="/src/main.ts"></script>

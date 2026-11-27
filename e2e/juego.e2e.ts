@@ -299,3 +299,27 @@ test('editor (fase 28): poner una caja, probar la obra por su enlace; una repeti
   await expect(page.locator('#lcard h2')).toHaveText('Fin de la repetición', { timeout: 30_000 });
   expect(log).toEqual([]);
 });
+
+test('idioma (fase 29): en inglés sin textos en español; el selector cambia a español y se guarda', async ({ page }) => {
+  const log = watchConsole(page);
+  const SPANISH = /[áéíóúñ¿¡]|\b(el|la|los|las|de|que|con|para|una|por|sin|grúa|carga|pluma|gancho|nivel|obra|zona)\b/i;
+  const spanishLines = () => page.evaluate((src) => {
+    const re = new RegExp(src, 'i');
+    return document.body.innerText.split('\n').filter((l) => re.test(l) && l.trim() !== 'Español');
+  }, SPANISH.source);
+  await open(page, 'idioma=en');
+  await ready(page);
+  await expect(page.locator('#lcard h2')).toHaveText('Choose a job');
+  expect(await spanishLines()).toEqual([]);
+  // un nivel: ficha y HUD
+  await page.locator(JOBS).first().click();
+  await expect(page.locator('#lcard h2')).toHaveText('Container yard');
+  expect(await spanishLines()).toEqual([]);
+  // cambiar a español recarga la página y queda guardado
+  await page.locator('#lang').selectOption('es');
+  await page.waitForURL((u) => !u.search.includes('idioma'));
+  await ready(page);
+  await expect(page.locator('#lcard h2')).toHaveText('Patio de contenedores');
+  expect(await page.evaluate(() => localStorage.getItem('gruas-idioma'))).toBe('es');
+  expect(log).toEqual([]);
+});

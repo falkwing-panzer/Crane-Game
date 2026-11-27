@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { t } from '../i18n';
+import { t, num } from '../i18n';
 import { withKeys } from './keys';
 
 const h = t.hud;
@@ -78,7 +78,7 @@ function assemblyLine(r: Readout) {
   }
   if (r.superlift) {
     const s = r.superlift;
-    out.push(`<span class="lamp ok">${h.superlift(s.r.toFixed(1).replace('.', ','), s.min, s.max)}</span>`);
+    out.push(`<span class="lamp ok">${h.superlift(num(s.r, 1), s.min, s.max)}</span>`);
   }
   return out.length ? `<div class="lamps">${out.join('')}</div>` : '';
 }
@@ -172,7 +172,7 @@ export class Hud {
   other(o: { name: string; lmi: number; tension: number; share: number | null; tiltDeg: number; tipped: boolean; sideDeg?: number | null } | null) {
     this.otherEl.hidden = !o;
     if (!o) return;
-    const f = (v: number, d = 1) => v.toFixed(d).replace('.', ',');
+    const f = (v: number, d = 1) => num(v, d);
     this.otherEl.innerHTML = `<div class="title">${withKeys(h.otherTitle(o.name))}</div>` +
       (o.tipped ? `<div class="cut">${h.tippedBadge}</div>` :
         (this.expert ? '' : lmiRow(o.lmi)) +
@@ -243,7 +243,7 @@ export class Hud {
   }
 
   readout(r: Readout) {
-    const f = (v: number, d = 1) => v.toFixed(d).replace('.', ',');
+    const f = (v: number, d = 1) => num(v, d);
     const ex = this.expert;
     this.data.innerHTML =
       `<div class="title">${this.title}${r.fine ? ` · <span class="warn">${h.fine}</span>` : ''}</div>` +

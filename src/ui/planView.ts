@@ -3,7 +3,7 @@ import { KIND_COL, type Level } from '../levels/levels';
 import { levelBoxes, levelSize } from '../levels/setup';
 import { PLAN_MARGIN, crateNeedH, liftPlan, planConfigs, toWorld, usefulContour, type CratePlan, type Ghost, type Grade, type Plan } from '../levels/liftPlan';
 import { capText } from './chartPanel';
-import { t } from '../i18n';
+import { t, num, dtext } from '../i18n';
 
 // Plan de izaje (fase 20): planta de la obra en la ficha del nivel con una grúa "fantasma" que se arrastra y se gira.
 // Cada carga se pinta según su peor punto (recogida o destino): verde con margen, ámbar justo, rojo no se puede. El
@@ -11,7 +11,7 @@ import { t } from '../i18n';
 
 const tp = t.plan;
 const D = Math.PI / 180;
-const f1 = (v: number) => v.toFixed(1).replace('.', ',');
+const f1 = (v: number) => num(v, 1);
 export const GRADE_COL: Record<Grade, string> = { ok: '#4cc38a', tight: '#f5c542', no: '#ff6b5a' };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -139,7 +139,7 @@ export class PlanView {
     const [c0, c1, c2, c3] = tp.cols;
     this.table.innerHTML = `<table><thead><tr><th></th><th>${c0}</th><th>${c1}</th><th>${c2}</th><th>${c3}</th></tr></thead><tbody>` +
       plan.crates.map((c, k) => `<tr data-k="${k}" class="${k === this.sel ? 'on' : ''}"><td><i class="dot" style="background:${GRADE_COL[c.grade]}"></i></td>` +
-        `<td>${esc(c.crate.label)} <small>${tp[c.grade]}</small></td><td>${f1(c.need)}</td>${cell(c.pick)}${cell(c.place)}</tr>`).join('') +
+        `<td>${esc(dtext(c.crate.label))} <small>${tp[c.grade]}</small></td><td>${f1(c.need)}</td>${cell(c.pick)}${cell(c.place)}</tr>`).join('') +
       '</tbody></table>';
   }
 
@@ -187,7 +187,7 @@ export class PlanView {
       c.strokeRect((z.x - z.w / 2) * s, (z.z - z.d / 2) * s, z.w * s, z.d * s);
     }
     c.setLineDash([]);
-    for (const z of L.zones) { c.fillStyle = '#f0bb27'; c.fillText(z.label, z.x * s, (z.z - z.d / 2) * s - 7); }
+    for (const z of L.zones) { c.fillStyle = '#f0bb27'; c.fillText(dtext(z.label), z.x * s, (z.z - z.d / 2) * s - 7); }
     // radio útil de la carga elegida
     const [px, pz] = toWorld(g, T.piv, 0);
     const ring = this.ring(this.sel);
@@ -224,7 +224,7 @@ export class PlanView {
       c.lineWidth = k === this.sel ? 3 : 2;
       c.strokeRect((cr.x - cr.w / 2) * s - 1, (cr.z - cr.d / 2) * s - 1, cr.w * s + 2, cr.d * s + 2);
       c.fillStyle = '#fff';
-      c.fillText(`${cr.label} · ${f1(cr.m)} t`, cr.x * s, (cr.z + cr.d / 2) * s + 8);
+      c.fillText(`${dtext(cr.label)} · ${f1(cr.m)} t`, cr.x * s, (cr.z + cr.d / 2) * s + 8);
     });
     // el fantasma: chasis (u orugas), zapatas y eje de giro
     const bad = !!plan.site;

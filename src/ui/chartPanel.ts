@@ -4,7 +4,7 @@ import { reach, ratedCap, type CraneConfig, type SupportMode } from '../crane/st
 import { teleLimit } from '../crane/assembly';
 import { chartMark, loadChart, type LoadChart } from '../crane/loadChart';
 import { withKeys } from './keys';
-import { t } from '../i18n';
+import { t, num } from '../i18n';
 
 // Tabla de cargas (fase 20): panel que se abre con C. Es solo interfaz (no se graba ni para la simulación): se puede
 // tener abierto mientras se maneja y la casilla de la posición actual se marca sola. La tabla se recalcula solo
@@ -13,7 +13,7 @@ import { t } from '../i18n';
 
 const tc = t.chart;
 const D = Math.PI / 180;
-const f1 = (v: number) => v.toFixed(1).replace('.', ',');
+const f1 = (v: number) => num(v, 1);
 /** Capacidad en la tabla: con un decimal por debajo de 10 t */
 export const capText = (c: number) => (c < 10 ? f1(c) : Math.round(c).toString());
 

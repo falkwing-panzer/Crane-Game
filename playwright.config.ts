@@ -19,6 +19,8 @@ export default defineConfig({
     trace: process.env.CI ? 'retain-on-failure' : 'off',
     // pequeña a propósito: con WebGL por software el coste crece con los píxeles
     viewport: { width: 960, height: 540 },
+    // fase 29: el juego sale en el idioma del navegador; las pruebas lo esperan en español (salvo la del inglés)
+    locale: 'es-ES',
     launchOptions: {
       // sin gráfica en la acción: WebGL por software, pedido de forma explícita (si no, Chrome avisa en la consola)
       args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'],

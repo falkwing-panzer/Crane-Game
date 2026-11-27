@@ -275,6 +275,9 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   Guardar/Abrir en el navegador), obra dentro del enlace (`?obra=código`, con récord aparte) y repeticiones completas
   (`?repeticion=h#código`, botón en los carteles de nivel completado y fallido). Pruebas en `share/share.test.ts`
   (la repetición da exactamente el mismo estado) y un caso nuevo en `e2e/juego.e2e.ts`.
+- **Fase 29** (inglés; Jesús pidió hacer las opcionales sin esperar): todo el juego en inglés, con selector de idioma
+  en la columna izquierda del HUD (guardado; por defecto el del navegador). Pruebas en `i18n/i18n.test.ts` (mismas
+  claves, ningún texto en español en inglés, cada texto de los datos traducido) y un caso nuevo en `e2e/juego.e2e.ts`.
 
 ### Mapa del código
 - `src/crane/cranes.ts`: `CRANES` (las 11 grúas; el literal se copió tal cual de la referencia y una prueba lo compara),
@@ -505,6 +508,11 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   (`showEditor`), `share/replay.ts` (`ReplayData`, `replayOf`, `replayDef`, `shareLink`), `SessionDef.editor`/
   `replay`, `Session.replaying`, `GameStep.cleanRun`/`onReplayEnd`, `App.startReplay`, `LevelUi.shareReplay`.
   Textos en `t.editor` y `t.replays`.
+- Fase 29: `i18n/index.ts` (`lang`, `t` se elige al cargar: `?idioma=`, `gruas-idioma` o `navigator.language`;
+  `pickLang`, `saveLang`, `useLang` para pruebas, `dtext` = texto de datos traducido, `num`/`nloc` = números con el
+  formato del idioma), `i18n/en.ts` (tipo `Lang`), `i18n/data.en.ts` (`DATA_EN`: texto en español → inglés),
+  `i18n/dataTexts.ts` (solo pruebas: junta los textos de los datos). Selector `#lang` en `Presenter`. `index.html`
+  pone la pantalla de carga en inglés antes del JS. `t.career.fines` (las multas son claves en `settle`).
 - `src/ui/input.ts`, `hud.ts`: teclas, HUD y cartel de vuelco. En desarrollo, `window.__gruas` (S, C, phys, ctx, dyn, pose,
   cut…, de la grúa que se maneja; `units`, todas) y `__gruas.advance(s)`, que avanza la simulación sin `requestAnimationFrame` (el panel oculto del navegador no
   dibuja cuadros; así se puede probar desde la consola).
@@ -1138,6 +1146,13 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   para URL; una obra del editor ocupa ~0,4–2 kB. Todo lo que llega por el enlace pasa por `sanitizeLevel` (campos
   conocidos, números dentro de rango, listas con máximo, grúas de `EDITOR_CRANES`); sin cargas, zonas o grúa, nada.
   Récord por obra (`obra-` + hash). El editor no trae líneas eléctricas, trabajadores ni terreno.
+- **Idiomas (fase 29)**: cambiar de idioma recarga la página (como la calidad), así `t` no cambia en marcha. Por
+  defecto, español si el navegador empieza por "es"; si no, inglés. Los **datos** (niveles, cargas, zonas, notas de
+  las grúas) siguen en español en el código (la referencia, y la lógica usa etiquetas como nombres: zona del lastre,
+  carga "VIDRIO"): se traducen al mostrarlos con `dtext()`, por su texto completo (las etiquetas numeradas, "PALÉ 2",
+  por el prefijo). **Si se añade o cambia un texto de datos, añadir su traducción a `data.en.ts`** (la prueba avisa).
+  Las teclas fijas de esos textos ("(B)", "W") siguen siendo las de por defecto en los dos idiomas. Lo que escribe el
+  jugador en el editor no se traduce. Los nombres de las grúas no cambian. Playwright corre en `es-ES`.
 - **Repeticiones (fase 28)**: son la grabación de la fase 15 desde el principio del turno + la URL de la partida;
   al abrirla se monta la misma partida y se vuelve a simular. Van detrás de `#` (pueden ser largas y no se mandan al
   servidor). Seguir una partida guardada o rebobinar deja el turno sin repetición (`cleanRun`). Mientras se ve no
@@ -1288,6 +1303,8 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   la gráfica a baja frecuencia (ver la nota de la fase 16). Bundle `app.js` 963 kB (251 kB comprimido).
 
 - Fase 28: sin cambios en draw calls (el editor es un lienzo 2D sobre el menú). Bundle `app.js` 963 → 986 kB (256 kB comprimido).
+- Fase 29: sin cambios en el dibujo. Los textos van en un trozo aparte, `i18n` (108 kB), que comparten la pantalla
+  de carga y el juego.
 
 ### Pendientes
 - Rapier: si una versión nueva da las fuerzas de las juntas, cambiar la tensión medida por la real (comparando antes).
@@ -1368,6 +1385,9 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
 - Fase 27: el aerogenerador no lo terminó ningún guion (solo la victoria con las piezas puestas a mano y el plan de
   izaje); los guiones del 25 y el 26 tardan bastante más que el par (el operador de guion obedece señales con
   movimientos finos). Jesús no ha revisado los pesos, el límite de viento ni la luz en la laptop.
+- Fase 29: el inglés lo escribió el juego (sin revisión de alguien nativo); la voz del señalero
+  usa las voces del sistema del idioma elegido (sin comprobar en la laptop). Las cifras dentro de los textos de datos
+  ("7,2 m") van traducidas a mano en `data.en.ts`.
 - Fase 28: el editor no tiene deshacer ni pilas de cargas; las repeticiones solo se probaron con niveles de una grúa (tándem y grúa
   auxiliar, sin probar). Jesús no ha probado el editor ni las
   repeticiones en la laptop.

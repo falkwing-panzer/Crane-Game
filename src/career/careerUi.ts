@@ -1,5 +1,5 @@
 import { CRANES, type CraneId } from '../crane/cranes';
-import { t } from '../i18n';
+import { t, dtext } from '../i18n';
 import type { LevelUi } from '../ui/levelUi';
 import { homeUrl } from '../ui/levelUi';
 import {
@@ -19,17 +19,17 @@ export function showCareer(lui: LevelUi, go: (url: string) => void) {
   const c = loadCareer() ?? (() => { const n = newCareer(); saveCareer(n); return n; })();
   const lic = careerLic();
   const rerender = () => showCareer(lui, go);
-  const fleet = c.fleet.map((f) => `<div class="copt" aria-pressed="true"><small>${CRANES[f.id].size}</small><b>${CRANES[f.id].name}</b>
+  const fleet = c.fleet.map((f) => `<div class="copt" aria-pressed="true"><small>${dtext(CRANES[f.id].size)}</small><b>${CRANES[f.id].name}</b>
       <small>${tc.wear(f.wear)}</small><span class="row">${f.wear ? `<button class="btn" data-m="${f.id}">${tc.maintain(eur(maintenanceOf(f)))}</button>` : ''}
       ${c.fleet.length > 1 ? `<button class="btn" data-s="${f.id}">${tc.sell(eur(Math.round(priceOf(f.id) * 0.6 * (1 - f.wear / 200) / 50) * 50))}</button>` : ''}</span></div>`).join('');
   const shop = usable(lic).filter((id) => !c.fleet.some((f) => f.id === id)).sort((a, b) => priceOf(a) - priceOf(b))
-    .map((id) => `<div class="copt"><small>${CRANES[id].size} · ${tc.rentDay(eur(rentOf(id)))}</small><b>${CRANES[id].name}</b>
+    .map((id) => `<div class="copt"><small>${dtext(CRANES[id].size)} · ${tc.rentDay(eur(rentOf(id)))}</small><b>${CRANES[id].name}</b>
       <button class="btn" data-b="${id}"${c.money < priceOf(id) ? ' disabled' : ''}>${tc.buy(eur(priceOf(id)))}</button></div>`).join('');
   const offers = c.offers.map((o, k) => {
     const L = offerLevel(o);
     if (!L) return '';
     const ids = cranesFor(L, lic);
-    return `<div class="lvl offer"><small>${L.type} · ${tc.pay(o.pay)}</small><b>${L.name}</b>
+    return `<div class="lvl offer"><small>${dtext(L.type)} · ${tc.pay(o.pay)}</small><b>${dtext(L.name)}</b>
       <small>${tc.cranes(ids.map((id) => CRANES[id].name + (c.fleet.some((f) => f.id === id) ? ' ✓' : '')).join(', '))}</small>
       <a class="btn primary" href="${location.pathname}?contrato=${k}${ids.length ? `&grua=${bestCrane(c, ids)}` : ''}">${tc.accept}</a></div>`;
   }).join('');
@@ -75,7 +75,7 @@ function bestCrane(c: Career, ids: CraneId[]) {
 export function settleHtml(s: Settle) {
   const row = (k: string, v: number) => `<span>${k}</span><b class="${v < 0 ? 'bad' : ''}">${eur(v)}</b>`;
   return `<div class="stats">${row(tc.payLine, s.pay)}${s.rent ? row(tc.rentLine, -s.rent) : ''}${s.repair ? row(tc.repairLine, -s.repair) : ''}
-    ${s.fines.map((f) => row(tc.fine(f.what), -f.eur)).join('')}${row(tc.total, s.total)}</div>`;
+    ${s.fines.map((f) => row(tc.fine(tc.fines[f.what] ?? f.what), -f.eur)).join('')}${row(tc.total, s.total)}</div>`;
 }
 
 /** Al terminar un contrato: cobra, pasa el día y devuelve el bloque para el cartel (o '' si no es un contrato) */

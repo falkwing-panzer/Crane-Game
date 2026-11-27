@@ -1,3 +1,4 @@
+import { dtext } from '../i18n';
 import { CRANES, type CraneId } from '../crane/cranes';
 import { initialState } from '../crane/kinematics';
 import { blankLevel, sanitizeLevel } from '../levels/custom';
@@ -15,7 +16,14 @@ export const TOOLS: Tool[] = ['select', 'crane', 'crate', 'zone', 'box', 'truck'
 /** Lo seleccionado: una lista de la obra y su índice (start y rigger no tienen índice) */
 export type Sel = { list: 'boxes' | 'crates' | 'zones' | 'lines' | 'soft' | 'workers' | 'lamps'; i: number } | { list: 'start' | 'rigger'; i: 0 };
 
-export const newDoc = (): Doc => structuredClone(blankLevel());
+/** Obra nueva, con los textos de partida en el idioma del jugador (fase 29: lo que escribe queda así en el enlace) */
+export function newDoc(): Doc {
+  const d = structuredClone(blankLevel());
+  d.name = dtext(d.name); d.brief = dtext(d.brief);
+  for (const c of d.crates) c.label = dtext(c.label);
+  for (const z of d.zones) z.label = dtext(z.label);
+  return d;
+}
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
@@ -29,10 +37,10 @@ export function addAt(doc: Doc, tool: Tool, x: number, z: number): Sel | null {
       return { list: 'boxes', i: doc.boxes.length - 2 };
     case 'crate': {
       const n = doc.crates.length + 1;
-      doc.crates.push({ x, z, w: 2.4, d: 2.4, h: 1.5, m: 3, label: `CARGA ${n}`, color: '#9a6a3a', kind: 'crate' });
+      doc.crates.push({ x, z, w: 2.4, d: 2.4, h: 1.5, m: 3, label: dtext(`CARGA ${n}`), color: '#9a6a3a', kind: 'crate' });
       return { list: 'crates', i: doc.crates.length - 1 };
     }
-    case 'zone': doc.zones.push({ x, z, w: 6, d: 6, y: 0, label: 'ZONA' }); return { list: 'zones', i: doc.zones.length - 1 };
+    case 'zone': doc.zones.push({ x, z, w: 6, d: 6, y: 0, label: dtext('ZONA') }); return { list: 'zones', i: doc.zones.length - 1 };
     case 'line': (doc.lines ??= []).push({ a: [x - 15, z], b: [x + 15, z], y: 10, kv: '20 kV', clear: 3, poles: [] }); return { list: 'lines', i: doc.lines.length - 1 };
     case 'mud': case 'water': (doc.soft ??= []).push({ x, z, w: 10, d: 8, kind: tool }); return { list: 'soft', i: doc.soft.length - 1 };
     case 'worker': (doc.workers ??= []).push({ pts: [[x - 6, z], [x + 6, z]], speed: 1.1, wait: 4 }); return { list: 'workers', i: doc.workers.length - 1 };

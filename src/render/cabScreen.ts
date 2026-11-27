@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { t } from '../i18n';
+import { t, num } from '../i18n';
 
 // Pantalla del LMI en la cabina (fase 21): en la vista de cabina, un monitor abajo, como los de las
 // grúas, con radio, carga, capacidad, largo y ángulo de la pluma y la barra del LMI. Es una textura de canvas que se
@@ -26,7 +26,7 @@ export interface CabData {
   expert: boolean;
 }
 
-const f1 = (v: number) => v.toFixed(1).replace('.', ',');
+const f1 = (v: number) => num(v, 1);
 export const LMI_COL = { ok: '#4cc38a', warn: '#f5c542', bad: '#ff6b5a' } as const;
 
 /** Lo que dice la pantalla, en texto (para probarlo sin canvas) */

@@ -1,10 +1,10 @@
-import { t } from '../i18n';
+import { t, num, dtext, lang } from '../i18n';
 import type { Signal } from '../game/signals';
 
 // Fase 23: la radio del señalero (texto y, si se quiere, voz) y la lista de chequeo antes del izaje.
 
 const tr = t.rigger;
-const f1 = (v: number) => v.toFixed(1).replace('.', ',');
+const f1 = (v: number) => num(v, 1);
 
 /** Radio del señalero: una línea encima de las teclas; con voz, lee cada orden nueva (como mucho una cada 1,4 s) */
 export class RadioPanel {
@@ -29,7 +29,7 @@ export class RadioPanel {
       this.spoken = now;
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'es-ES';
+      u.lang = lang === 'es' ? 'es-ES' : 'en-US';
       u.rate = 1.15;
       speechSynthesis.speak(u);
     }
@@ -84,7 +84,7 @@ export class ChecklistPanel {
     const all = st.level && st.clear && windOk && this.manual.weight && this.manual.sling;
     card.innerHTML = `<h2>${tr.checkTitle}</h2><p>${tr.checkIntro}</p><ul class="checks">
       ${auto(st.level, tr.level)}${auto(st.clear, tr.clear)}${auto(windOk, tr.wind(f1(st.wind)))}
-      ${man('weight', st.load ? tr.weight(st.load.label, f1(st.load.m)) : tr.weight('—', '0'))}${man('sling', tr.sling)}</ul>
+      ${man('weight', st.load ? tr.weight(dtext(st.load.label), f1(st.load.m)) : tr.weight('—', '0'))}${man('sling', tr.sling)}</ul>
       ${st.done ? `<p class="rec">${tr.done}</p>` : ''}
       <div class="row"><button class="btn" id="ck-close">${tr.cancel}</button><button class="btn primary" id="ck-ok"${all ? '' : ' disabled'}>${tr.confirm}</button></div>`;
     card.querySelectorAll<HTMLInputElement>('input[data-k]').forEach((i) => i.addEventListener('change', () => {

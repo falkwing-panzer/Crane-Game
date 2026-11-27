@@ -37,7 +37,7 @@ import { OptionsPanel } from './options';
 import { Replay } from '../game/replay';
 import { maxReachContour } from '../crane/loadChart';
 import type { HookAnchor } from '../render/camera';
-import { t } from '../i18n';
+import { t, num, dtext, LANGS, LANG_NAMES, lang, saveLang, type LangId } from '../i18n';
 import { AchievementToast } from './progressView';
 import { SafetyView } from './safetyView';
 import { settleContract, showCareer } from '../career/careerUi';
@@ -50,7 +50,7 @@ const m = t.msg;
 const _lat = new THREE.Vector3();
 const _wd = new THREE.Vector3();
 const _up = new THREE.Vector3();
-const f1 = (v: number) => v.toFixed(1).replace('.', ',');
+const f1 = (v: number) => num(v, 1);
 
 /**
  * Escala de la cámara con el largo del chasis; las orugas, con su pluma de celosía larga, más lejos (la LR 3000, con
@@ -204,6 +204,17 @@ export class Presenter {
       location.href = u.toString();
     });
     qSel.addEventListener('keydown', (e) => { if (e.key !== 'Enter') { e.preventDefault(); qSel.blur(); } });
+    // idioma (fase 29): se guarda y se recarga la página, como la calidad
+    const lOpts = LANGS.map((l) => `<option value="${l}"${l === lang ? ' selected' : ''}>${LANG_NAMES[l]}</option>`).join('');
+    hud.left.insertAdjacentHTML('beforeend', `<label class="panel pick prefs">${t.lang.label} <select id="lang">${lOpts}</select></label>`);
+    const lSel = root.querySelector('#lang') as HTMLSelectElement;
+    lSel.addEventListener('change', () => {
+      saveLang(lSel.value as LangId);
+      const u = new URL(location.href);
+      u.searchParams.delete('idioma');
+      location.href = u.toString();
+    });
+    lSel.addEventListener('keydown', (e) => { if (e.key !== 'Enter') { e.preventDefault(); lSel.blur(); } });
     // lluvia (fase 16): solo en la prueba libre y sin calidad baja (no hay niveles con lluvia en la referencia)
     if (!L && !ses.lesson && !def.showMenu && this.fx) {
       hud.left.insertAdjacentHTML('beforeend', `<label class="panel pick prefs"><input type="checkbox" id="rain"> ${t.hud.rain}</label>`);
@@ -396,7 +407,7 @@ export class Presenter {
     this.lui.close();
     this.hud.showTipped(null);
     this.replayBar.hidden = false;
-    this.replayBar.querySelector('b')!.textContent = t.replay.banner(play.speed.toFixed(2).replace('.', ','));
+    this.replayBar.querySelector('b')!.textContent = t.replay.banner(num(play.speed, 2));
   }
 
   /** Esc o el botón: termina la repetición y sale el cartel */
@@ -572,8 +583,8 @@ export class Presenter {
       headH: hp.y,
       cable: S.cable,
       // tándem: la parte de la carga que lleva esta grúa
-      load: att ? (share !== null ? t.hud.loadLug(att.label, phys.attachedLug === 0, f1(share), f1(att.mass))
-        : t.hud.load(att.label, f1(att.mass))) : phys.tied ? t.hud.tied : t.hud.free,
+      load: att ? (share !== null ? t.hud.loadLug(dtext(att.label), phys.attachedLug === 0, f1(share), f1(att.mass))
+        : t.hud.load(dtext(att.label), f1(att.mass))) : phys.tied ? t.hud.tied : t.hud.free,
       fine: ki.fine,
       lmi: act.dyn.lmi,
       rated: ratedCap(T, C, md, S.Lb, S.ang, S.slew),

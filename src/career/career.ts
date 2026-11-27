@@ -123,19 +123,20 @@ export interface Outcome {
   bumps: number; hard: number; prox: number; excl: number; skips: number; late: number; tipped: boolean;
 }
 
+/** `what`: clave de `t.career.fines` (fase 29) */
 export interface Settle { pay: number; fines: { what: string; eur: number }[]; rent: number; repair: number; total: number; crane: CraneId; ok: boolean }
 
 /** Cuentas de un contrato */
 export function settle(o: Offer, crane: CraneId, owned: boolean, out: Outcome): Settle {
   const fines: Settle['fines'] = [];
   const add = (what: string, n: number, eur: number) => { if (n > 0) fines.push({ what, eur: Math.round(n * eur) }); };
-  add('golpes', out.bumps, 300);
-  add('aterrizajes duros', out.hard, 300);
-  add('alarmas de línea', out.prox, 1000);
-  add('carga sobre personas', out.excl, 800);
-  add('izajes sin lista', out.skips, 500);
-  add('retraso de camiones (s)', out.late, 20);
-  if (!out.ok) fines.push({ what: 'contrato fallado', eur: 1500 });
+  add('bumps', out.bumps, 300);
+  add('hard', out.hard, 300);
+  add('prox', out.prox, 1000);
+  add('excl', out.excl, 800);
+  add('skips', out.skips, 500);
+  add('late', out.late, 20);
+  if (!out.ok) fines.push({ what: 'failed', eur: 1500 });
   const bonus = { oro: 0.15, plata: 0.1, bronce: 0.05 }[out.medal ?? 'x' as never] ?? 0;
   const pay = out.ok ? r50(o.pay * (0.7 + 0.1 * out.stars) * (1 + bonus)) : 0;
   const rent = owned ? 0 : rentOf(crane);
