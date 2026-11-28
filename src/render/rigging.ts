@@ -57,6 +57,10 @@ export class Rigging {
   private slingPos: Float32Array;
   /** Balancín de las cargas largas (fase 26) */
   private beam: THREE.Mesh;
+  /** Fase 34: argollas de los puntos de enganche marcados y cables del balancín de la tubería */
+  private picks: { mesh: THREE.InstancedMesh; at: { l: Load; x: number; z: number }[] } | null = null;
+  private drops: THREE.LineSegments;
+  private dropPos = new Float32Array(3 * 2 * 3);
 
   /** drawLoads: dibujar las cargas (en el tándem las dibuja solo el aparejo de la primera grúa) */
   constructor(scene: THREE.Scene, private phys: Physics, private T: CraneSpec, drawLoads = true) {
@@ -134,7 +138,9 @@ export class Rigging {
       if (l.kind === 'debris') continue;
       const key = l.color ? `${l.color}|${l.label}` : String(l.mass);
       let mt = mats.get(key);
-      if (!mt) mats.set(key, (mt = lit({ map: l.color ? labelTexture(l.label, l.mass, l.color) : crateTexture(l.mass) })));
+      // fase 34: la barcaza sin etiqueta; en las cargas, el peso del albarán (el de verdad lo dice la tensión)
+      if (!mt) mats.set(key, (mt = l.kind === 'barge' ? lit({ color: l.color ?? '#3d4a52' })
+        : lit({ map: l.color ? labelTexture(l.label, l.declared ?? l.mass, l.color) : crateTexture(l.mass) })));
       const m = new THREE.Mesh(loadGeo(l.kind), mt);
       m.scale.set(l.half.x * 2, l.half.y * 2, l.half.z * 2);
       m.castShadow = m.receiveShadow = true;
@@ -144,6 +150,21 @@ export class Rigging {
       scene.add(m);
       this.loadMeshes.set(l, m);
     }
+
+    // fase 34: argollas amarillas en los puntos de enganche (una malla instanciada)
+    const at = (drawLoads ? phys.loads : []).flatMap((l) => (l.picks ?? []).map((p) => ({ l, x: p.x, z: p.z })));
+    if (at.length) {
+      const g = new THREE.TorusGeometry(0.16, 0.045, 6, 12).rotateX(Math.PI / 2);
+      this.picks = { mesh: new THREE.InstancedMesh(g, lit({ color: '#f2c12e' }), at.length), at };
+      this.picks.mesh.frustumCulled = false;
+      scene.add(this.picks.mesh);
+    }
+    const dg = new THREE.BufferGeometry();
+    dg.setAttribute('position', new THREE.BufferAttribute(this.dropPos, 3));
+    this.drops = new THREE.LineSegments(dg, new THREE.LineBasicMaterial({ color: '#1a1a1a' }));
+    this.drops.frustumCulled = false;
+    this.drops.visible = false;
+    scene.add(this.drops);
 
     // hasta MAX_LEGS ramales de SLING_SEG tramos (dos vértices por tramo)
     this.slingPos = new Float32Array(MAX_LEGS * SLING_SEG * 2 * 3);
@@ -210,6 +231,28 @@ export class Rigging {
         d.mesh.setMatrixAt(i, _m4);
       });
       d.mesh.instanceMatrix.needsUpdate = true;
+    }
+    if (this.picks) {
+      const pk = this.picks;
+      pk.at.forEach((a, i) => {
+        const b = lb(a.l), c = pt(b, a.x, a.l.half.y + 0.12, a.z);
+        _m4.compose(_p.set(c.x, c.y, c.z), _q.set(b.q.x, b.q.y, b.q.z, b.q.w), _s.set(1, 1, 1));
+        pk.mesh.setMatrixAt(i, _m4);
+      });
+      pk.mesh.instanceMatrix.needsUpdate = true;
+    }
+    // fase 34: cables del balancín a los tramos de la tubería (posiciones del último paso)
+    const sp = p.attached?.kind === 'spreader' ? p.tool.grabbed : [];
+    this.drops.visible = sp.length > 0;
+    if (sp.length) {
+      const P = this.dropPos;
+      sp.slice(0, 3).forEach((g, i) => {
+        const a = g.joint.anchor1(), b = g.joint.anchor2();
+        const pa = p.bodyPoint(p.attached!.body, a.x, a.y, a.z), pb = p.bodyPoint(g.load.body, b.x, b.y, b.z);
+        P.set([pa.x, pa.y, pa.z, pb.x, pb.y, pb.z], i * 6);
+      });
+      this.drops.geometry.setDrawRange(0, Math.min(3, sp.length) * 2);
+      (this.drops.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
     }
     const w = p.works;
     if (this.mound && w.material) {
@@ -309,6 +352,9 @@ const LOAD_GEO: Record<string, () => THREE.BufferGeometry> = {
   magnet: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 28),
   pile: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 16),
   pipe: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 16).rotateZ(Math.PI / 2),
+  // fase 34: tramos de tubería y depósito, cilindros tumbados a lo largo de x
+  pipeseg: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 16).rotateZ(Math.PI / 2),
+  liquid: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 24).rotateZ(Math.PI / 2),
   clam: () => {
     // dos valvas redondeadas: media esfera aplastada
     const g = new THREE.SphereGeometry(0.5, 18, 10, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.65);

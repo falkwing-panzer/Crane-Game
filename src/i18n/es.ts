@@ -891,6 +891,24 @@ export const es = {
     debris: 'Un bloque salió de la zona vallada. Golpea la estructura desde fuera hacia dentro, sin dar a la bola más vuelo del necesario.',
     spillTitle: 'Demasiado material derramado',
     spill: 'Abre la almeja solo encima de la caja del camión.',
+    spreaderOn: (n: number) => `Balancín: ${n} ${n === 1 ? 'tramo colgado' : 'tramos colgados'}`,
+    spreaderOff: 'Balancín: tramos sueltos',
+    spreaderEmpty: 'No hay tramos de tubería bajo los puntos del balancín (bájalo casi hasta tocarlos)',
+  },
+  /** Fase 34: cargas difíciles */
+  hard: {
+    tiltWarn: (d: number) => `La carga sube ladeada ${d}°: bájala y engánchala en otro punto`,
+    tiltTitle: 'Carga ladeada',
+    tiltFail: 'La carga colgó ladeada demasiado tiempo y se corrió la eslinga. Si sube inclinada, bájala enseguida y engancha en el punto que queda encima de su centro de gravedad.',
+    overWarn: (real: number, decl: number) => `¡Sobrecarga! La tensión marca ${real.toFixed(1).replace('.', ',')} t y el albarán decía ${decl.toFixed(1).replace('.', ',')} t: baja la carga`,
+    overTitle: 'Izaje con el LMI en rojo',
+    overFail: 'Seguiste con la carga colgada y el LMI en sobrecarga. Si la tensión del cable dice más que el albarán, baja la carga y déjala en la zona de devolución.',
+    spill: 'Se derrama agua del depósito: gira y frena más suave',
+    spillTitle: 'Depósito derramado',
+    spillFail: 'El agua rebosó demasiadas veces. Acelera y frena el giro poco a poco y espera a que el agua se calme antes de moverla.',
+    bendWarn: (d: number) => `La tubería se dobla ${d}°: bájala y cuélgala del balancín`,
+    bendTitle: 'Tubería doblada',
+    bendFail: 'Levantada de un solo punto, la tubería se dobló por sus juntas. Engancha el balancín y cuelga de él los tres tramos.',
   },
   /** Fase 32: mandos táctiles */
   touch: {

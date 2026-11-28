@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { V3 } from '../crane/pose';
 import type { Load } from './world';
+import { bargePose, linkPipe, sloshStep, type BargeDef, type SloshDef, type SloshState } from './hard';
 
 // Fase 33: accesorios del gancho. Un accesorio es una carga más (kind = su tipo, `tool`): se engancha y se suelta con
 // el gancho como cualquier carga (cambiarlos es dejar uno apoyado en el suelo y enganchar otro), cuelga con una
@@ -8,8 +9,8 @@ import type { Load } from './world';
 // almeja o la pinza, encender / apagar el imán o el vibrohincador. La bola no tiene mando.
 // Datos (masas y medidas) del juego, no de la referencia: ver Decisiones en CLAUDE.md.
 
-export type ToolKind = 'ball' | 'clam' | 'magnet' | 'grapple' | 'vibro';
-export const TOOL_KINDS: ToolKind[] = ['ball', 'clam', 'magnet', 'grapple', 'vibro'];
+export type ToolKind = 'ball' | 'clam' | 'magnet' | 'grapple' | 'vibro' | 'spreader';
+export const TOOL_KINDS: ToolKind[] = ['ball', 'clam', 'magnet', 'grapple', 'vibro', 'spreader'];
 export const isTool = (kind: string | undefined): kind is ToolKind => TOOL_KINDS.includes(kind as ToolKind);
 
 /** Masa (t), medias medidas (m) y lo que levanta (t) de cada accesorio */
@@ -19,6 +20,8 @@ export const TOOLS: Record<ToolKind, { m: number; half: V3; lift: number }> = {
   magnet: { m: 1.8, half: { x: 0.8, y: 0.25, z: 0.8 }, lift: 5 },
   grapple: { m: 1.2, half: { x: 0.9, y: 0.45, z: 0.5 }, lift: 8 },
   vibro: { m: 3.5, half: { x: 0.6, y: 0.9, z: 0.6 }, lift: 12 },
+  // fase 34: balancín de 15 m con tres puntos de cuelgue (tubería por tramos)
+  spreader: { m: 1.5, half: { x: 7.4, y: 0.25, z: 0.25 }, lift: 20 },
 };
 /** Largo de la eslinga corta del accesorio (fondo del gancho a lo alto del accesorio) */
 export const TOOL_SLING = 0.3;
@@ -61,6 +64,15 @@ export class ToolState {
     const rel = rot(inv, { x: lp.x - tp.x, y: lp.y - tp.y, z: lp.z - tp.z });
     const fr = qmul(inv, lq);
     const j = h.world.createImpulseJoint(RAPIER.JointData.fixed(rel, fr, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0, w: 1 }), tool.body, load.body, true);
+    this.grabbed.push({ load, joint: j });
+    load.body.wakeUp();
+  }
+
+  /** Fase 34 (balancín): cuelga `load` del punto `a` del accesorio con un cable al punto `b` de la carga */
+  hang(h: ToolHost, tool: Load, load: Load, a: V3, b: V3) {
+    const pa = h.bodyPoint(tool.body, a.x, a.y, a.z), pb = h.bodyPoint(load.body, b.x, b.y, b.z);
+    const len = Math.max(0.3, Math.hypot(pa.x - pb.x, pa.y - pb.y, pa.z - pb.z));
+    const j = h.world.createImpulseJoint(RAPIER.JointData.rope(len, a, b), tool.body, load.body, true);
     this.grabbed.push({ load, joint: j });
     load.body.wakeUp();
   }
@@ -156,6 +168,32 @@ export class Works {
   piles: PileSpot[] = [];
   /** Bloques rotos por la bola (para el sonido y el HUD) */
   broken = 0;
+  /** Fase 34: líquido de los depósitos, derrames, barcaza (índice de su carga) y juntas de la tubería */
+  slosh: SloshState[] = [];
+  spills = 0;
+  barge: { i: number; def: BargeDef } | null = null;
+  links: { a: number; b: number; j: RAPIER.ImpulseJoint }[] = [];
+
+  /** Fase 34: el líquido de un depósito (carga `i`) */
+  addSlosh(i: number, def: SloshDef) { this.slosh.push({ i, def, p: null, v: { x: 0, z: 0 } }); }
+
+  /** Fase 34: une en cadena los tramos de una tubería (cargas `idx`, en orden a lo largo de x) */
+  buildPipe(world: RAPIER.World, loads: Load[], idx: number[]) {
+    for (let k = 0; k + 1 < idx.length; k++) this.links.push({ a: idx[k], b: idx[k + 1], j: linkPipe(world, loads[idx[k]], loads[idx[k + 1]]) });
+  }
+
+  /** Fase 34, antes de cada paso (t = reloj de la física): barcaza y líquido */
+  stepHard(loads: Load[], dt: number, t: number) {
+    if (this.barge) {
+      const b = loads[this.barge.i].body, p = bargePose(this.barge.def, t + dt);
+      b.setNextKinematicTranslation(p.t);
+      b.setNextKinematicRotation(p.q);
+    }
+    for (const s of this.slosh) {
+      const l = loads[s.i];
+      if (l.body.isEnabled() && sloshStep(s, l.body, dt)) this.spills++;
+    }
+  }
 
   /** La estructura: bloques ya añadidos como cargas (`idx`), unidos a sus vecinos y la fila de abajo al suelo */
   buildWall(world: RAPIER.World, loads: Load[], idx: number[], w: WallDef) {
@@ -188,7 +226,8 @@ export class Works {
    * bloques a menos de BREAK_R (antes del paso, para que el golpe empuje los bloques ya sueltos); después, lo que ya
    * no está unido al suelo por ninguna junta se suelta entero (se cae).
    */
-  step(world: RAPIER.World, loads: Load[], dt: number) {
+  step(world: RAPIER.World, loads: Load[], dt: number, t = 0) {
+    this.stepHard(loads, dt, t);
     if (!this.joints.length) return;
     const hit: V3[] = [];
     let push: V3 | null = null;
@@ -249,6 +288,8 @@ export class Works {
     return {
       joints: this.joints.map((k) => ({ a: k.a, b: k.b, j: k.j.handle })), anchor: this.anchor?.handle ?? -1,
       left: this.left, dumped: this.dumped, spilled: this.spilled, broken: this.broken,
+      slosh: this.slosh.map((x) => ({ p: x.p ? { ...x.p } : null, v: { ...x.v } })), spills: this.spills,
+      links: this.links.map((k) => k.j.handle),
     };
   }
   import(s: WorksSnap | undefined, w: RAPIER.World) {
@@ -256,9 +297,13 @@ export class Works {
     this.joints = s.joints.map((k) => ({ a: k.a, b: k.b, j: w.getImpulseJoint(k.j) }));
     this.anchor = s.anchor >= 0 ? w.getRigidBody(s.anchor) : null;
     this.left = s.left; this.dumped = s.dumped; this.spilled = s.spilled; this.broken = s.broken;
+    // fase 34 (opcional: partidas guardadas antes)
+    (s.slosh ?? []).forEach((x, k) => { const o = this.slosh[k]; if (o) { o.p = x.p ? { ...x.p } : null; o.v = { ...x.v }; } });
+    this.spills = s.spills ?? 0;
+    (s.links ?? []).forEach((h, k) => { if (this.links[k]) this.links[k].j = w.getImpulseJoint(h); });
   }
 }
-export type WorksSnap = ReturnType<Works['export']>;
+export type WorksSnap = Omit<ReturnType<Works['export']>, 'slosh' | 'spills' | 'links'> & Partial<Pick<ReturnType<Works['export']>, 'slosh' | 'spills' | 'links'>>;
 
 /** Alto del montón de material (cono de MOUND_H m con todo; baja con la raíz de lo que queda) */
 export const MOUND_H = 3;

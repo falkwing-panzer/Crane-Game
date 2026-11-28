@@ -23,6 +23,16 @@ export interface LevelCrate {
   stand?: 'x';
   /** Cesta de personal (fase 23): operarios dentro; límites más estrictos mientras cuelga */
   people?: number;
+  /**
+   * Fase 34: centro de masas descentrado (marco de la carga, m) con puntos de enganche marcados (x, z de la cara de
+   * arriba); peso del albarán (lo que se ve; `m` es el de verdad); líquido (t que se mueven, alto del líquido, m); tramo
+   * de una tubería (`group`: los tramos del mismo grupo, en orden a lo largo de x, se unen por juntas).
+   */
+  cog?: { x: number; y: number; z: number };
+  picks?: { x: number; z: number }[];
+  declared?: number;
+  liquid?: { m: number; depth: number };
+  group?: number;
 }
 /** Una grúa del tándem: rumbo, giro y ángulo de pluma; se coloca con la cabeza sobre su orejeta */
 export interface TandemCrane { id: CraneId; h: number; slew: number; ang?: number; Lb?: number }
@@ -31,6 +41,9 @@ export interface LevelZone { x: number; z: number; w: number; d: number; y: numb
 export interface PowerLine { a: [number, number]; b: [number, number]; y: number; kv: string; clear: number; poles: number[] }
 export interface Level {
   name: string; type: string;
+  /** Fase 34: cargas difíciles (sus reglas) y barcaza con olas */
+  hard?: boolean;
+  barge?: import('../physics/hard').BargeDef;
   /** Tiempo de referencia para la tercera estrella (s) */
   par: number;
   /** Límite de tiempo (s), solo en el contrarreloj */

@@ -15,6 +15,7 @@ import { EXCL_T, overWorker } from '../levels/people';
 import { axleLoad } from '../crane/axles';
 import { active, capFactor, gustAt, gustWarnings, starting, LEAK_RATE, LEAK_T, STORM_ANG, STORM_GRACE } from '../levels/events';
 import type { Session } from './session';
+import { hardRules } from './hardRules';
 
 import { t, dtext } from '../i18n';
 
@@ -167,6 +168,7 @@ export class LevelRules {
     if (L.tandem && !this.tandem()) return false;
     if (!this.people()) return false;
     if (!this.bridges()) return false;
+    if (L.hard && !hardRules({ ses, bump: (x) => this.bump(x), finish: (f) => this.finish(f) })) return false;
     if (!L.lines?.length || ses.tipped(ses.units[0])) return true;
     const { T, S, phys, pose } = ses.units[0];
     const hk = phys.hookBody.translation(), a = phys.attached;

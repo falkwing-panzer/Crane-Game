@@ -295,6 +295,11 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   manejarlos), y cuatro niveles: 27 "Demolición con bola", 28 "Excavación con almeja", 29 "Desguace con
   electroimán" y 30 "Pinza y pilotes". Pruebas en `physics/tools.test.ts` (enganche y masa en el LMI, imán, golpe de la
   bola y derrumbe, almeja, hincado, instantánea a mitad del derribo).
+- **Fase 34** (cargas difíciles; bloque C con total autonomía): niveles 31 "Carga descentrada" (centro de gravedad
+  a un lado y tres puntos de enganche marcados), 32 "Albarán equivocado" (el LMI calcula con el albarán; la tensión
+  dice el peso real), 33 "Depósito con agua" (líquido como péndulo interno), 34 "Tubería por tramos" (tres tramos con
+  juntas; balancín de tres puntos como accesorio) y 35 "Barcaza con oleaje". El punto 6 (ramales del gancho) **no se
+  hizo**: necesita datos de Jesús. Pruebas en `levels/hard.test.ts`.
 
 ### Mapa del código
 - `src/crane/cranes.ts`: `CRANES` (las 11 grúas; el literal se copió tal cual de la referencia y una prueba lo compara),
@@ -547,6 +552,14 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   `levels/toolLevels.ts` (`TOOL_LEVELS` = 27–30 al final de `ALL_LEVELS`, `toolCrate`), `Level.wall`/`safety`/
   `material`/`dump`/`digTarget`/`spillMax`/`pileSpots`, `LevelZone.loose`, `zoneLoad` en `setup.ts`, `toolGoals` en
   `rules.ts`, en `rigging.ts` el muro instanciado, el montón y la carga del camión. Textos en `t.tools`.
+- Fase 34: `physics/hard.ts` (sin three.js: `SloshDef`/`SloshState`/`sloshStep`/`sloshOffset`/`sloshOmega`,
+  `SPILL_AT`, `BargeDef`/`bargePose`, `linkPipe`/`bendAngle`/`PIPE_K`, `boxMass`, `nearestPick`, `PICK_LEN`,
+  `spreaderDrops`), en `Works` (`tools.ts`) `slosh`/`spills`/`barge`/`links`, `addSlosh`, `buildPipe`, `stepHard`
+  (`Works.step(…, t)` con t = `stepNo`·dt), `ToolState.hang` y accesorio `spreader`. `Load.cog`/`picks`/`declared`/
+  `group`/`dry`, `LoadExtra`, `Physics.groupExtra()`, carga `kind: 'barge'` (cinemática). `Level.hard`/`barge`,
+  `LevelCrate.cog`/`picks`/`declared`/`liquid`/`group`, `game/hardRules.ts` (`hardRules`, `maxBend`, umbrales),
+  `Run.cogT`/`cogW`/`ovT`/`ovW`/`spl`/`bendT`, `levels/hardLevels.ts` (`HARD_LEVELS` = 31–35 al final de
+  `ALL_LEVELS`). En `rigging.ts`: argollas de los puntos, cables del balancín, barcaza sin etiqueta. Textos en `t.hard`.
 - `src/ui/input.ts`, `hud.ts`: teclas, HUD y cartel de vuelco. En desarrollo, `window.__gruas` (S, C, phys, ctx, dyn, pose,
   cut…, de la grúa que se maneja; `units`, todas) y `__gruas.advance(s)`, que avanza la simulación sin `requestAnimationFrame` (el panel oculto del navegador no
   dibuja cuadros; así se puede probar desde la consola).
@@ -1225,6 +1238,24 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   hincado a su profundidad, en su marca y con menos de 3°. La bola no cuenta golpes; las cargas de las zonas
   "sueltas" (`loose`: contenedor, estante) valen a cualquier altura y giro. La tecla del accesorio es la I (era la
   única letra libre; la prueba de teclas de Playwright usa el 7).
+- **Cargas difíciles (fase 34)**, datos y límites del juego (la fase no traía medidas): **centro de gravedad**
+  descentrado con `setMassProperties` (inercia de la caja entera); los puntos marcados se enganchan con una cadena
+  de `PICK_LEN` = 1,2 m al punto más cercano al gancho (≤ 0,9 m en planta). Ladeada > 5°, aviso; > 10° colgando más
+  de 4 s, falla. **Albarán**: `declared` es lo que usan el LMI de los cortes, la etiqueta, el plan de izaje y el aviso
+  de enganche; la tensión mide `mass`. LMI dinámico ≥ 100 % colgando: falta (una por izaje) y a los 3 s, falla.
+  **Líquido**: masa aparte (9 de las 12 t de agua) unida al depósito por un resorte con su posición y velocidad
+  (ω del primer modo de oleaje, ζ = 0,04, pared a 0,15·largo); el cuerpo de Rapier lleva el resto (`Load.dry`, que
+  usan los amortiguadores del cable y las cuerdas guía) y recibe el peso y la reacción del líquido en el punto donde
+  está. Se descartó derivar la aceleración del depósito (colgando del cable se realimentaba). **Trampa de Rapier**:
+  `resetForces` no borra los pares, y `addForceAtPoint` suma un par: hay que llamar a `resetTorques` (lo hace
+  `sloshStep`). Rebosa con 0,08 m de desplazamiento (girar a fondo y parar en seco da ~0,12; en fino, ~0,03): cada
+  vez, falta; más de 4, falla. **Tubería**: tramos de 7 m unidos por juntas de revolución alrededor de z con motor de
+  posición (rigidez 90, amortiguamiento 60, ±0,35 rad; colgada de un tramo se dobla ~10°); doblada > 7° más de 1,5 s,
+  falla. El balancín (1,5 t, 15 m) cuelga con un cable cada tramo que tenga bajo sus tres puntos (tecla I); la masa de
+  los tramos que cuelgan de las juntas cuenta en el LMI y la tensión (`groupExtra`). **Barcaza**: carga cinemática
+  (detrás de las cargas del nivel en `phys.loads`) movida con el reloj de la física (sube ±0,35 m, cabecea 0,02 y
+  balancea 0,025 rad, 7 s); empieza nivelada (si no, el primer paso lanzaba los contenedores). Descargar, no cargar
+  (una zona que se mueve con la barcaza no existe).
 - **Repeticiones (fase 28)**: son la grabación de la fase 15 desde el principio del turno + la URL de la partida;
   al abrirla se monta la misma partida y se vuelve a simular. Van detrás de `#` (pueden ser largas y no se mandan al
   servidor). Seguir una partida guardada o rebobinar deja el turno sin repetición (`cleanRun`). Mientras se ve no
@@ -1387,11 +1418,11 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   demás casos, iguales.
 
 ### Pendientes
-- **Bloque C en marcha** (Jesús pidió hacerlo entero con total autonomía y parar si se acaba el contexto): hecha la
-  33 en la rama `fase-33` (sobre `fase-32`, que es el PR #38, abierto; nada de la 33 subido). Siguiente: **34**
-  (centro de gravedad descentrado con puntos de enganche, peso desconocido con albarán, depósito con líquido como
-  péndulo interno, tubería flexible por tramos con balancín como accesorio, barcaza con olas; los ramales del gancho
-  necesitan datos de Jesús), después 35 (rescates; la torre fija necesita sus medidas), 37 (nieve, radio, modo
+- **Bloque C en marcha** (Jesús pidió hacerlo entero con total autonomía y parar si se acaba el contexto): hechas la
+  33 y la 34 en la rama `fase-33` (sobre `fase-32`, que es el PR #38, abierto; nada de la 33 ni de la 34 subido).
+  **Pregunta para Jesús (fase 34, punto 6)**: ramales del gancho (más ramales = más capacidad y gancho más lento): la
+  referencia solo los dibuja (`hookFalls`); hacen falta la capacidad por ramal (o del cable) y cuántos ramales admite
+  cada grúa. Siguiente: 35 (rescates; la torre fija necesita sus medidas), 37 (nieve, radio, modo
   foto), 38 (guion de la historia), 39 (zip para itch.io y galería; las cuentas, Tauri y Steam necesitan a Jesús).
   36, 40 y 41 necesitan datos, gafas o servidor: dejar las preguntas.
 - Rapier: si una versión nueva da las fuerzas de las juntas, cambiar la tensión medida por la real (comparando antes).
@@ -1476,6 +1507,9 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   teletransportando piezas); falta comprobar que se pueden jugar enteros y su dificultad. La almeja no se dibuja
   abierta o cerrada (solo el aviso); el imán no se ve encendido. Los mandos del mando (gamepad) no tienen la tecla de
   accesorio (en táctil está en "Más"). El banco mide el muro de pie, no el derrumbe.
+- Fase 34: ningún guion terminó los niveles 31–35 enteros (las pruebas manejan cada carga por separado); falta
+  comprobar su dificultad a mano. El depósito no dibuja el agua moviéndose (solo empuja y avisa al rebosar); los
+  cables del balancín se dibujan rectos con el último paso. Al reponer cargas con X, la barcaza salta a su sitio.
 - Fase 32: no se probó en un celular de verdad (solo Chromium con el celular emulado); falta ver el rendimiento en
   un móvil y si la instalación como app funciona en Android e iOS desde GitHub Pages. El nivel 1 no se terminó con
   los mandos táctiles (la prueba mueve la palanca y baja el gancho).

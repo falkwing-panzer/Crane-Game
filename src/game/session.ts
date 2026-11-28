@@ -85,10 +85,15 @@ export interface Run extends SmoothRun {
   tDone: number; late: number;
   /** Fase 27: segundos seguidos con una carga grande colgada por encima del límite de viento */
   wlT: number;
+  /**
+   * Fase 34: tiempo colgando ladeada (s) y si ya se avisó en este izaje; tiempo con el LMI en sobrecarga y aviso;
+   * derrames del depósito ya contados; tiempo con la tubería doblada.
+   */
+  cogT: number; cogW: number; ovT: number; ovW: number; spl: number; bendT: number;
 }
 
 export const newRun = (): Run => ({ t: 0, done: false, hard: 0, bumps: 0, prox: 0, maxLmi: 0, bumpCd: 0, lineD: Infinity, inProx: false, wind: 0,
-  peakLabel: '', peakMass: 0, peakR: 0, peakCrane: '', maxR: 0, maxRLabel: '', heavy: 0, heavyLabel: '', excl: 0, inExcl: false, exclT: 0, skips: 0, checked: 0, lifted: 0, bkT: 0, tDone: 0, late: 0, wlT: 0, ...newSmooth() });
+  peakLabel: '', peakMass: 0, peakR: 0, peakCrane: '', maxR: 0, maxRLabel: '', heavy: 0, heavyLabel: '', excl: 0, inExcl: false, exclT: 0, skips: 0, checked: 0, lifted: 0, bkT: 0, tDone: 0, late: 0, wlT: 0, cogT: 0, cogW: 0, ovT: 0, ovW: 0, spl: 0, bendT: 0, ...newSmooth() });
 
 /** Qué se juega, sacado de la URL */
 export interface SessionDef {
@@ -326,7 +331,8 @@ export class Session {
     const att = u.phys.attached;
     if (!att) return 0;
     // fase 33: lo que lleva el accesorio (chatarra, pilote, material) también cuelga del gancho
-    return u.phys.slingShare() ?? att.mass + u.phys.tool.extraMass();
+    // fase 34: lo que dice el albarán (el LMI no lo sabe; la tensión mide el peso de verdad) y el resto de la tubería
+    return u.phys.slingShare() ?? (att.declared ?? att.mass) + u.phys.tool.extraMass() + u.phys.groupExtra();
   }
 
   /** Las teclas actúan solo con el turno en marcha (no con la ficha o un cartel abiertos) y la grúa de pie */

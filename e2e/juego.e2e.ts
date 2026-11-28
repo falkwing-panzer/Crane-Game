@@ -46,11 +46,11 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('menú: los 30 trabajos, las tres pruebas libres (fase 30: tándem para dos), las 6 lecciones y los 3 exámenes', async ({ page }) => {
+test('menú: los 35 trabajos, las tres pruebas libres (fase 30: tándem para dos), las 6 lecciones y los 3 exámenes', async ({ page }) => {
   const log = watchConsole(page);
   await open(page);
   await ready(page);
-  await expect(page.locator(JOBS)).toHaveCount(33);
+  await expect(page.locator(JOBS)).toHaveCount(38);
   await expect(page.locator('.levels.school a.lvl')).toHaveCount(9);
   await expect(page.locator('a.lvl.daily')).toHaveCount(3); // reto diario, carrera y editor (fase 28)
   await expect(page.locator('#lcard h2')).toHaveText('Elige un trabajo');
@@ -67,7 +67,7 @@ test('ir a un nivel desde el menú no recarga la página', async ({ page }) => {
   await expect(page.locator('#l-start')).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { marca?: number }).marca)).toBe(1);
   await page.goBack();
-  await expect(page.locator(JOBS)).toHaveCount(33);
+  await expect(page.locator(JOBS)).toHaveCount(38);
   expect(log).toEqual([]);
 });
 

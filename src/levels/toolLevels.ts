@@ -8,7 +8,7 @@ const B = (x: number, z: number, w: number, d: number, h: number, kind: LevelBox
   ({ x, z, w, d, h, kind, ...(color ? { color } : {}) });
 
 const TOOL_LABEL: Record<ToolKind, [string, string]> = {
-  ball: ['BOLA', '#3a3d42'], clam: ['ALMEJA', '#c9a227'], magnet: ['IMÁN', '#3c5f8a'], grapple: ['PINZA', '#c06a2b'], vibro: ['VIBRO', '#d14a3a'],
+  ball: ['BOLA', '#3a3d42'], clam: ['ALMEJA', '#c9a227'], magnet: ['IMÁN', '#3c5f8a'], grapple: ['PINZA', '#c06a2b'], vibro: ['VIBRO', '#d14a3a'], spreader: ['BALANCÍN', '#d39a1c'],
 };
 /** Un accesorio apoyado en el suelo, listo para engancharlo */
 export const toolCrate = (kind: ToolKind, x: number, z: number): LevelCrate => {

@@ -14,7 +14,8 @@ import type { BoxKind } from '../levels/levels';
 import { slingTensions, type SlingObs } from './tandem';
 import { t, dtext } from '../i18n';
 import { Terrain, patchRect } from '../terrain/terrain';
-import { DRIVE_V, TOOLS, TOOL_SLING, ToolState, Works, grabOne, isTool, overBox, pileSurface, stepMagnet, type ToolSnap, type WorksSnap } from './tools';
+import { DRIVE_V, TOOLS, TOOL_SLING, ToolState, Works, grabOne, isTool, overBox, pileSurface, stepMagnet, takenBy, type ToolSnap, type WorksSnap } from './tools';
+import { PICK_LEN, boxMass, nearestPick, spreaderDrops } from './hard';
 
 const tw = t.world;
 
@@ -48,8 +49,24 @@ export interface Load {
   lugs?: V3[];
   /** Eje que queda vertical cuando la carga está colocada (por defecto y; la columna del tándem, x) */
   stand?: 'x';
+  /**
+   * Fase 34: centro de masas descentrado (marco de la carga), puntos de enganche marcados en la cara de arriba (x, z),
+   * peso del albarán (lo que cree el LMI; la tensión mide `mass`) y tubería por tramos (`group`).
+   */
+  cog?: V3;
+  picks?: { x: number; z: number }[];
+  declared?: number;
+  group?: number;
+  /** Fase 34: masa del cuerpo de Rapier si no es `mass` (el depósito: el líquido que se mueve va aparte) */
+  dry?: number;
   /** Dinámica de la carga para el reparto entre eslingas: posiciones y velocidades angulares de los últimos pasos */
   dyn?: { p: V3[]; w: V3[]; step: number; T: Map<Physics, number>; hook: Map<Physics, V3> };
+}
+
+/** Datos opcionales de una carga al añadirla */
+export interface LoadExtra {
+  color?: string; kind?: string; fragile?: number; lugs?: V3[]; stand?: 'x';
+  cog?: V3; picks?: { x: number; z: number }[]; declared?: number; group?: number;
 }
 
 /** Límites de la obra en planta (x0…x1, z0…z1) */
@@ -611,14 +628,18 @@ export class Physics {
   }
 
   addLoad(label: string, mass: number, half: Load['half'], pos: { x: number; y: number; z: number },
-    extra: { color?: string; kind?: string; fragile?: number; lugs?: V3[]; stand?: 'x' } = {}) {
+    extra: LoadExtra = {}) {
     // Fase 26: la carga gira libre también alrededor de la vertical (hasta la fase 25 estaba bloqueado, como si la
     // guiaran con cuerdas). Colgada, las cuerdas guía (tagLines) frenan ese giro o la giran con dos teclas.
-    const body = this.world.createRigidBody(
-      RAPIER.RigidBodyDesc.dynamic().setTranslation(pos.x, pos.y, pos.z).setLinearDamping(0.02).setAngularDamping(0.4),
-    );
+    // fase 34: la barcaza es cinemática (sube y baja con las olas, Works.stepHard)
+    const desc = extra.kind === 'barge' ? RAPIER.RigidBodyDesc.kinematicPositionBased() : RAPIER.RigidBodyDesc.dynamic();
+    const body = this.world.createRigidBody(desc.setTranslation(pos.x, pos.y, pos.z).setLinearDamping(0.02).setAngularDamping(0.4));
     const shape = extra.kind === 'ball' ? RAPIER.ColliderDesc.ball(half.x) : RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z);
-    const collider = this.world.createCollider(shape.setMass(mass).setFriction(extra.kind === 'debris' ? 0.9 : 0.7), body);
+    if (extra.cog) {
+      const b = boxMass(mass, half, extra.cog);
+      shape.setMassProperties(b.m, b.com, b.I, { x: 0, y: 0, z: 0, w: 1 });
+    } else shape.setMass(mass);
+    const collider = this.world.createCollider(shape.setFriction(extra.kind === 'debris' ? 0.9 : 0.7), body);
     const load: Load = { label, mass, half, body, collider, home: { ...pos }, ...extra };
     if (extra.lugs) load.dyn = { p: [], w: [], step: -1, T: new Map(), hook: new Map() };
     this.loads.push(load);
@@ -730,7 +751,7 @@ export class Physics {
       this.stepNo++;
       for (const l of this.loads) l.body.resetForces(false);
       // fase 33: la bola rompe la estructura antes del paso (el golpe empuja los bloques ya sueltos)
-      this.works.step(this.world, this.loads, FIXED_DT);
+      this.works.step(this.world, this.loads, FIXED_DT, this.stepNo * FIXED_DT);
     }
     const L = this.attached;
     // carga en tándem: el viento lo pone solo la primera grúa que la lleva
@@ -763,7 +784,7 @@ export class Physics {
   private tagLines() {
     const L = this.attached;
     if (!L || L.lugs || this.tipped || this.touching(L)) return;
-    const w = L.body.angvel(), I = (L.mass * (L.half.x * L.half.x + L.half.z * L.half.z)) / 3;
+    const w = L.body.angvel(), I = ((L.dry ?? L.mass) * (L.half.x * L.half.x + L.half.z * L.half.z)) / 3;
     const target = Math.max(-1, Math.min(1, this.guide)) * GUIDE_RATE;
     L.body.applyTorqueImpulse({ x: 0, y: (target - w.y) * GUIDE_K * I, z: 0 }, true);
   }
@@ -795,11 +816,11 @@ export class Physics {
       const iI = L.body.effectiveWorldInvInertia();
       const q = rn.x * (iI.m11 * rn.x + iI.m12 * rn.y + iI.m13 * rn.z) + rn.y * (iI.m12 * rn.x + iI.m22 * rn.y + iI.m23 * rn.z)
         + rn.z * (iI.m13 * rn.x + iI.m23 * rn.y + iI.m33 * rn.z);
-      const j = -ROPE_DAMP * dev(L.body.velocityAtPoint(p)) / (1 / L.mass + q);
+      const j = -ROPE_DAMP * dev(L.body.velocityAtPoint(p)) / (1 / (L.dry ?? L.mass) + q);
       L.body.applyImpulseAtPoint({ x: j * nx, y: j * ny, z: j * nz }, p, true);
       return;
     }
-    const jl = -ROPE_DAMP * dev(L.body.linvel()) * L.mass;
+    const jl = -ROPE_DAMP * dev(L.body.linvel()) * (L.dry ?? L.mass);
     L.body.applyImpulse({ x: jl * nx, y: jl * ny, z: jl * nz }, true);
   }
 
@@ -812,7 +833,7 @@ export class Physics {
   private dampSling() {
     const L = this.attached;
     if (!L || this.touching(L)) return;
-    const mh = this.T.hookM, ml = L.mass, mu = (mh * ml) / (mh + ml);
+    const mh = this.T.hookM, ml = L.dry ?? L.mass, mu = (mh * ml) / (mh + ml);
     const k = Math.min(0.5, 2 * 0.5 * 10 * FIXED_DT) * mu; // impulso por (m/s) de velocidad relativa
     // tándem: velocidad de la orejeta y el impulso en ella (la carga gira entre las dos grúas)
     const p = this.attachedLug >= 0 ? this.lugWorld(L, this.attachedLug) : null;
@@ -894,7 +915,7 @@ export class Physics {
     } else if (L) {
       const al = acc(this.trLoad, L.body.translation());
       // fase 33: lo que lleva el accesorio va unido a él (imán, pinza, material de la almeja)
-      const lm = L.mass + this.tool.extraMass();
+      const lm = L.mass + this.tool.extraMass() + this.groupExtra();
       if (!this.touching(L)) { fx += lm * al.x; fy += lm * (al.y + G); fz += lm * al.z; }
       // el balancín cuelga del gancho aunque la carga esté apoyada (salvo que esté apoyado él también)
       if (this.beam) {
@@ -1092,8 +1113,9 @@ export class Physics {
     const hp = this.hookBody.translation();
     const hv = this.hookBody.linvel();
     const hookBottom = hp.y - HOOK_HALF_H;
-    let lug = -1;
+    let lug = -1, pick = -1;
     const load = this.loads.find((l) => {
+      if (l.kind === 'barge') return false;
       if (l.lugs) {
         // orejetas: una libre al alcance del gancho (cada una lleva una sola grúa)
         lug = l.lugs.findIndex((_, i) => {
@@ -1106,6 +1128,16 @@ export class Physics {
         return lug >= 0;
       }
       if (this.crew.some((c) => c !== this && c.attached === l)) return false; // sin orejetas, una sola grúa
+      if (l.picks) {
+        // fase 34: puntos de enganche marcados; el más cercano al gancho en planta (marco de la carga)
+        const c = l.body.translation(), q = l.body.rotation();
+        const loc = rotate({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, { x: hp.x - c.x, y: hp.y - c.y, z: hp.z - c.z });
+        pick = nearestPick(l.picks, loc, 0.9);
+        if (pick < 0) return false;
+        const pt = this.bodyPoint(l.body, l.picks[pick].x, l.half.y, l.picks[pick].z);
+        const gap = hookBottom - pt.y;
+        return gap > -0.1 && gap < PICK_LEN + 0.6;
+      }
       const top = this.bodyPoint(l.body, 0, l.half.y, 0);
       const gap = hookBottom - top.y; // gancho apoyado = 0; colgando a la distancia de eslinga ≈ 0,5
       return Math.hypot(top.x - hp.x, top.z - hp.z) < 1.0 && gap > -0.1 && gap < 1.1;
@@ -1135,12 +1167,18 @@ export class Physics {
         RAPIER.JointData.rope(TOOL_SLING, { x: 0, y: -HOOK_HALF_H, z: 0 }, { x: 0, y: load.half.y, z: 0 }),
         this.hookBody, load.body, true,
       );
+    } else if (load.picks) {
+      // fase 34: una cadena del gancho al punto de enganche (la carga cuelga con su centro de masas debajo)
+      const p = load.picks[pick];
+      this.rig = [{ from: 'hook', a: { x: 0, y: -HOOK_HALF_H, z: 0 }, to: 'load', b: { x: p.x, y: load.half.y, z: p.z }, len: PICK_LEN }];
+      this.rigJoints = this.rig.map((l) => this.world.createImpulseJoint(RAPIER.JointData.rope(l.len, l.a, l.b), this.hookBody, load.body, true));
+      this.slingLen = PICK_LEN;
     } else this.makeRig(load);
     this.attached = load;
     this.attachedLug = load.lugs ? lug : -1;
     this.trLoad = newTrack();
     load.body.wakeUp();
-    return tw.hooked(dtext(load.label), load.lugs ? lug : null, load.mass);
+    return tw.hooked(dtext(load.label), load.lugs ? lug : null, load.declared ?? load.mass);
   }
 
   /** Fase 26: eslinga de 4 ramales (y balancín en cargas largas) entre el gancho y la carga */
@@ -1244,6 +1282,28 @@ export class Physics {
     const w = this.works;
     switch (tool.kind) {
       case 'ball': return tt.ballNoKey;
+      case 'spreader': {
+        // fase 34: cuelga (o suelta) los tramos de tubería que tenga debajo de sus tres puntos
+        if (st.on) { st.drop(this); st.on = false; return tt.spreaderOff; }
+        const taken = takenBy(this.crew);
+        for (const x of spreaderDrops(tool.half)) {
+          const d = this.bodyPoint(tool.body, x, -tool.half.y, 0);
+          const seg = this.loads.find((l) => {
+            if (l.kind !== 'pipeseg' || taken.has(l)) return false;
+            const c = l.body.translation(), q = l.body.rotation();
+            const loc = rotate({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, { x: d.x - c.x, y: d.y - c.y, z: d.z - c.z });
+            return Math.abs(loc.x) <= l.half.x && Math.abs(loc.z) < 0.9 && loc.y > l.half.y - 0.2 && loc.y < l.half.y + 2.5;
+          });
+          if (!seg) continue;
+          const c = seg.body.translation(), q = seg.body.rotation();
+          const loc = rotate({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, { x: d.x - c.x, y: d.y - c.y, z: d.z - c.z });
+          st.hang(this, tool, seg, { x, y: -tool.half.y, z: 0 }, { x: Math.max(-seg.half.x, Math.min(seg.half.x, loc.x)), y: seg.half.y, z: 0 });
+          taken.add(seg);
+        }
+        if (!st.grabbed.length) return tt.spreaderEmpty;
+        st.on = true;
+        return tt.spreaderOn(st.grabbed.length);
+      }
       case 'magnet':
         st.on = !st.on;
         if (!st.on) st.drop(this);
@@ -1332,6 +1392,21 @@ export class Physics {
         l.body.setRotation({ x: n.x / len, y: n.y / len, z: n.z / len, w: n.w / len }, true);
       }
     }
+  }
+
+  /**
+   * Fase 34: tramos de la misma tubería que cuelgan de los que lleva el gancho (por las juntas) sin apoyarse en nada.
+   * Su masa cuenta en la tensión y en el LMI.
+   */
+  groupExtra() {
+    const held = new Set<Load>();
+    if (this.attached) held.add(this.attached);
+    for (const g of this.tool.grabbed) held.add(g.load);
+    const groups = new Set([...held].map((l) => l.group).filter((g) => g !== undefined));
+    if (!groups.size) return 0;
+    let m = 0;
+    for (const l of this.loads) if (l.group !== undefined && groups.has(l.group) && !held.has(l) && !this.touching(l)) m += l.mass;
+    return m;
   }
 
   /** Orejeta `i` de la carga, en el mundo */
