@@ -1387,6 +1387,13 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   demás casos, iguales.
 
 ### Pendientes
+- **Bloque C en marcha** (Jesús pidió hacerlo entero con total autonomía y parar si se acaba el contexto): hecha la
+  33 en la rama `fase-33` (sobre `fase-32`, que es el PR #38, abierto; nada de la 33 subido). Siguiente: **34**
+  (centro de gravedad descentrado con puntos de enganche, peso desconocido con albarán, depósito con líquido como
+  péndulo interno, tubería flexible por tramos con balancín como accesorio, barcaza con olas; los ramales del gancho
+  necesitan datos de Jesús), después 35 (rescates; la torre fija necesita sus medidas), 37 (nieve, radio, modo
+  foto), 38 (guion de la historia), 39 (zip para itch.io y galería; las cuentas, Tauri y Steam necesitan a Jesús).
+  36, 40 y 41 necesitan datos, gafas o servidor: dejar las preguntas.
 - Rapier: si una versión nueva da las fuerzas de las juntas, cambiar la tensión medida por la real (comparando antes).
 - Posible mejora de carga: el `.wasm` empieza a bajar cuando ya llegó `app.js` (no se puede precargar desde
   `index.html` porque su nombre lleva hash).
