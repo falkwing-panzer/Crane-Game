@@ -26,7 +26,8 @@ export interface LevelCrate {
 }
 /** Una grúa del tándem: rumbo, giro y ángulo de pluma; se coloca con la cabeza sobre su orejeta */
 export interface TandemCrane { id: CraneId; h: number; slew: number; ang?: number; Lb?: number }
-export interface LevelZone { x: number; z: number; w: number; d: number; y: number; label: string; stack?: number }
+/** `loose` (fase 33): vale cualquier altura y giro dentro (chatarra amontonada en un contenedor, tubos en un estante) */
+export interface LevelZone { x: number; z: number; w: number; d: number; y: number; label: string; stack?: number; loose?: boolean }
 export interface PowerLine { a: [number, number]; b: [number, number]; y: number; kv: string; clear: number; poles: number[] }
 export interface Level {
   name: string; type: string;
@@ -80,6 +81,15 @@ export interface Level {
   /** Luz: atardecer o noche (por defecto, de día) y focos de trabajo (x, z, alto) */
   light?: 'atardecer' | 'noche';
   lamps?: [number, number, number][];
+  /** Fase 33: muro a derribar (bloques unidos que la bola rompe) y zona vallada de la que no puede salir escombro */
+  wall?: import('../physics/tools').WallDef;
+  safety?: { x0: number; x1: number; z0: number; z1: number };
+  /** Fase 33: montón de material de la almeja, caja del camión, toneladas a cargar y máximo derramado */
+  material?: import('../physics/tools').MaterialDef;
+  dump?: import('../physics/tools').BoxDef;
+  digTarget?: number; spillMax?: number;
+  /** Fase 33: sitios donde hincar los pilotes */
+  pileSpots?: import('../physics/tools').PileSpot[];
 }
 
 const B = (x: number, z: number, w: number, d: number, h: number, kind: BoxKind = 'building', extra: { color?: string } = {}): LevelBox => ({ x, z, w, d, h, kind, ...extra });

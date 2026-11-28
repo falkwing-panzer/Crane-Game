@@ -41,7 +41,7 @@ export function touchWanted(search = typeof location !== 'undefined' ? location.
   return !!mm && mm('(pointer: coarse)') && !mm('(any-pointer: fine)');
 }
 
-export type TouchTap = 'hook' | 'outriggers' | 'view' | 'ballast' | 'yguy' | 'mount' | 'chart' | 'switch' | 'help';
+export type TouchTap = 'hook' | 'outriggers' | 'view' | 'ballast' | 'yguy' | 'mount' | 'tool' | 'chart' | 'switch' | 'help';
 
 export class TouchControls {
   readonly el: HTMLElement;
@@ -66,7 +66,7 @@ export class TouchControls {
         <button data-a="view">${tt.view}</button>
       </div>
       <div class="tmore" hidden>
-        ${(['ballast', 'yguy', 'mount', 'chart', 'switch', 'help'] as const).map((a) => `<button data-a="${a}">${tt.extra[a]}</button>`).join('')}
+        ${(['ballast', 'yguy', 'mount', 'tool', 'chart', 'switch', 'help'] as const).map((a) => `<button data-a="${a}">${tt.extra[a]}</button>`).join('')}
       </div>
     </div>`);
     this.el = parent.lastElementChild as HTMLElement;

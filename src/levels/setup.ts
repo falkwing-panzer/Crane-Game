@@ -1,3 +1,4 @@
+import { isTool, wallBlocks } from '../physics/tools';
 // Armado de un nivel sin three.js (lo usan el juego y las pruebas): obstáculos (cajas y postes de las líneas),
 // cargas apoyadas sobre lo que tengan debajo, terreno blando, límites de la obra y posición inicial de la grúa
 // (loadLevel de la referencia).
@@ -88,10 +89,15 @@ export interface Placed { x: number; z: number; hx: number; hz: number; bottom: 
  * de tolerancia (la referencia pide 6 cm con alturas exactas). Además, que no esté volcada (inclinación < 5°).
  */
 export function inZone(p: Placed, z: LevelZone) {
-  return p.x - p.hx >= z.x - z.w / 2 - 0.01 && p.x + p.hx <= z.x + z.w / 2 + 0.01 &&
-    p.z - p.hz >= z.z - z.d / 2 - 0.01 && p.z + p.hz <= z.z + z.d / 2 + 0.01 &&
-    Math.abs(p.bottom - z.y) < 0.1 && p.tilt < (5 * Math.PI) / 180;
+  const plan = p.x - p.hx >= z.x - z.w / 2 - 0.01 && p.x + p.hx <= z.x + z.w / 2 + 0.01 &&
+    p.z - p.hz >= z.z - z.d / 2 - 0.01 && p.z + p.hz <= z.z + z.d / 2 + 0.01;
+  // fase 33: zona suelta (contenedor, estante): cualquier altura hasta 3 m y cualquier giro
+  if (z.loose) return plan && p.bottom > z.y - 0.1 && p.bottom < z.y + 3;
+  return plan && Math.abs(p.bottom - z.y) < 0.1 && p.tilt < (5 * Math.PI) / 180;
 }
+
+/** Fase 33: cargas que no se llevan a una zona (accesorios, escombro, pilotes: tienen su propio objetivo) */
+export const zoneLoad = (kind: string | undefined) => !isTool(kind) && kind !== 'debris' && kind !== 'pile';
 
 /**
  * checkWin de la referencia: cada carga (suelta y quieta: null si no) en alguna zona. Una zona puede recibir varias
@@ -111,4 +117,20 @@ export function populate(phys: Physics, L: Level) {
     phys.addLoad(d.label, d.mass, d.half, d.pos, d.extra);
   });
   phys.softs.push(...levelSofts(L));
+  // fase 33: la obra de los accesorios
+  const w = phys.works;
+  if (L.wall) {
+    // 2 cm de holgura entre bloques de la misma fila: tocándose de lado, los vecinos todavía unidos los frenaban por
+    // rozamiento y la bola rebotaba (las juntas van de cara a cara y cubren la holgura)
+    const wd = L.wall, hb = wd.bw / 2 - 0.01;
+    const half = wd.axis === 'x' ? { x: hb, y: wd.bh / 2, z: wd.bd / 2 } : { x: wd.bd / 2, y: wd.bh / 2, z: hb };
+    const idx = wallBlocks(wd).map((b, i) => {
+      phys.addLoad(`MURO ${i + 1}`, wd.m, half, { x: b.x, y: b.y, z: b.z }, { color: '#9b8f7e', kind: 'debris' });
+      return phys.loads.length - 1;
+    });
+    w.buildWall(phys.world, phys.loads, idx, wd);
+  }
+  if (L.material) { w.material = { ...L.material }; w.left = L.material.t; }
+  if (L.dump) { w.dump = { ...L.dump }; w.dumpCap = L.digTarget ?? 1; }
+  if (L.pileSpots) w.piles = L.pileSpots.map((p) => ({ ...p }));
 }

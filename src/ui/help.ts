@@ -53,7 +53,8 @@ export function helpGroups(f: HelpFlags, k: KeyMap = activeKeys()): HelpGroup[] 
   else if (f.tower) crane.push([two('ti', 'to'), h.trolley]);
   else if (f.tele) crane.push([two('ti', 'to'), h.tele]);
   crane.push([two('hu', 'hd'), h.hoist]);
-  crane.push([K('hook'), h.hook]);
+  crane.push([two('tgl', 'tgr'), h.guide]);
+  crane.push([K('tool'), t.keys.actions.tool]); // fase 33: accesorio del gancho
   crane.push([two('tgl', 'tgr'), h.guide]);
   if (f.tie) crane.push([K('hook'), h.tie]);
   crane.push([K('fine'), h.fine]);
@@ -103,7 +104,7 @@ export function helpHtml(groups: HelpGroup[]) {
 export const KEY_GROUPS: [keyof typeof t.keys.groups, Action[]][] = [
   ['drive', ['fw', 'bk', 'stl', 'str', 'outriggers']],
   ['crane', ['sll', 'slr', 'lu', 'ld', 'ti', 'to', 'hu', 'hd', 'ju', 'jd', 'sli', 'slo', 'tgl', 'tgr', 'fine', 'hook']],
-  ['mount', ['ballast', 'yguy', 'mount']],
+  ['mount', ['ballast', 'yguy', 'mount', 'tool']],
   ['game', ['view', 'chart', 'checklist', 'switch', 'reset', 'bypass', 'rewind', 'mute', 'help']],
 ];
 

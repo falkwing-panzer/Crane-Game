@@ -45,6 +45,8 @@ export function runCommand(ses: Session, cmd: Cmd, u: Unit = ses.act) {
   const { T, S, C, phys, pose, jibOk } = u;
   switch (cmd) {
     case 'hook': say(phys.toggleHook()); break;
+    // fase 33: accesorio del gancho (I)
+    case 'tool': say(phys.toggleTool(), 2); break;
     // X es una ayuda de prueba: solo en la prueba libre
     case 'reset': say(L ? m.noReset : phys.resetLoads()); break;
     case 'outriggers':

@@ -325,7 +325,8 @@ export class Session {
   loadOnHook(u: Unit) {
     const att = u.phys.attached;
     if (!att) return 0;
-    return u.phys.slingShare() ?? att.mass;
+    // fase 33: lo que lleva el accesorio (chatarra, pilote, material) también cuelga del gancho
+    return u.phys.slingShare() ?? att.mass + u.phys.tool.extraMass();
   }
 
   /** Las teclas actúan solo con el turno en marcha (no con la ficha o un cartel abiertos) y la grúa de pie */

@@ -46,11 +46,11 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('menú: los 26 trabajos, las tres pruebas libres (fase 30: tándem para dos), las 6 lecciones y los 3 exámenes', async ({ page }) => {
+test('menú: los 30 trabajos, las tres pruebas libres (fase 30: tándem para dos), las 6 lecciones y los 3 exámenes', async ({ page }) => {
   const log = watchConsole(page);
   await open(page);
   await ready(page);
-  await expect(page.locator(JOBS)).toHaveCount(29);
+  await expect(page.locator(JOBS)).toHaveCount(33);
   await expect(page.locator('.levels.school a.lvl')).toHaveCount(9);
   await expect(page.locator('a.lvl.daily')).toHaveCount(3); // reto diario, carrera y editor (fase 28)
   await expect(page.locator('#lcard h2')).toHaveText('Elige un trabajo');
@@ -67,7 +67,7 @@ test('ir a un nivel desde el menú no recarga la página', async ({ page }) => {
   await expect(page.locator('#l-start')).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { marca?: number }).marca)).toBe(1);
   await page.goBack();
-  await expect(page.locator(JOBS)).toHaveCount(29);
+  await expect(page.locator(JOBS)).toHaveCount(33);
   expect(log).toEqual([]);
 });
 
@@ -150,19 +150,19 @@ test('teclas configurables: se cambian en la ayuda, se guardan y la grúa las ob
   await page.keyboard.press('KeyH');
   await page.locator('#help-edit').click();
   await page.locator('.kbtn[data-a="outriggers"]').click();
-  await page.keyboard.press('KeyI');
-  await expect(page.locator('.kbtn[data-a="outriggers"]')).toHaveText('I');
+  await page.keyboard.press('Digit7');
+  await expect(page.locator('.kbtn[data-a="outriggers"]')).toHaveText('7');
   await page.keyboard.press('Escape');
   await expect(page.locator('#help')).toBeHidden();
   // O ya no hace nada; I despliega los estabilizadores
   await page.keyboard.press('KeyO');
   await expect(page.locator('#msg')).not.toContainText('Desplegando');
-  await page.keyboard.press('KeyI');
+  await page.keyboard.press('Digit7');
   await expect(page.locator('#msg')).toHaveText('Desplegando estabilizadores');
   // al recargar sigue igual
   await page.reload();
   await ready(page);
-  expect(await page.evaluate(() => localStorage.getItem('gruas-teclas'))).toBe('{"outriggers":"KeyI"}');
+  expect(await page.evaluate(() => localStorage.getItem('gruas-teclas'))).toBe('{"outriggers":"Digit7"}');
   expect(log).toEqual([]);
 });
 

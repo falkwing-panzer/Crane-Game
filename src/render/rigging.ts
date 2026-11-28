@@ -1,5 +1,6 @@
 import { nloc, dtext } from '../i18n';
 import * as THREE from 'three';
+import { pileSurface } from '../physics/tools';
 import { lit, type LitMat } from './models/materials';
 import type { CraneSpec } from '../crane/cranes';
 import { HOOK_HALF_H, type Load, type Physics } from '../physics/world';
@@ -48,6 +49,10 @@ export class Rigging {
   private ropes: RopeSim[];
   private hb: number;
   private loadMeshes = new Map<Load, THREE.Mesh>();
+  /** Fase 33: muro (instanciado), montón de material y carga del camión */
+  private debris: { loads: Load[]; mesh: THREE.InstancedMesh } | null = null;
+  private mound: THREE.Mesh | null = null;
+  private truckLoad: THREE.Mesh | null = null;
   private sling: THREE.LineSegments;
   private slingPos: Float32Array;
   /** Balancín de las cargas largas (fase 26) */
@@ -102,7 +107,31 @@ export class Rigging {
     // un material por masa (la etiqueta de la textura dice las toneladas); las piezas pesadas, en acero
     // cargas de los niveles: su color y su etiqueta (CT de la referencia)
     const mats = new Map<string, LitMat>();
+    // fase 33: los bloques del muro, en una sola malla instanciada (sin etiqueta)
+    const debris = drawLoads ? phys.loads.filter((l) => l.kind === 'debris') : [];
+    if (debris.length) {
+      this.debris = { loads: debris, mesh: new THREE.InstancedMesh(box, lit({ color: debris[0].color ?? '#9b8f7e' }), debris.length) };
+      this.debris.mesh.castShadow = this.debris.mesh.receiveShadow = true;
+      // cada bloque con un tono algo distinto (se ven las juntas)
+      const col = new THREE.Color();
+      debris.forEach((_, i) => this.debris!.mesh.setColorAt(i, col.setScalar(0.82 + 0.18 * (((i * 7919) % 13) / 12))));
+      this.debris.mesh.frustumCulled = false;
+      scene.add(this.debris.mesh);
+    }
+    // fase 33: montón de material (cono que baja al sacar) y carga del camión
+    const w = phys.works;
+    if (drawLoads && w.material) {
+      this.mound = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 24, 1, true), lit({ color: '#7a6248' }));
+      this.mound.receiveShadow = true;
+      scene.add(this.mound);
+    }
+    if (drawLoads && w.dump) {
+      this.truckLoad = new THREE.Mesh(box, lit({ color: '#7a6248' }));
+      this.truckLoad.castShadow = true;
+      scene.add(this.truckLoad);
+    }
     for (const l of drawLoads ? phys.loads : []) {
+      if (l.kind === 'debris') continue;
       const key = l.color ? `${l.color}|${l.label}` : String(l.mass);
       let mt = mats.get(key);
       if (!mt) mats.set(key, (mt = lit({ map: l.color ? labelTexture(l.label, l.mass, l.color) : crateTexture(l.mass) })));
@@ -172,6 +201,28 @@ export class Rigging {
       const b = lb(l), lt = b.t, lr = b.q;
       m.position.set(lt.x, lt.y, lt.z);
       m.quaternion.set(lr.x, lr.y, lr.z, lr.w);
+    }
+    if (this.debris) {
+      const d = this.debris;
+      d.loads.forEach((l, i) => {
+        const b = lb(l);
+        _m4.compose(_p.set(b.t.x, b.t.y, b.t.z), _q.set(b.q.x, b.q.y, b.q.z, b.q.w), _s.set(l.half.x * 2, l.half.y * 2, l.half.z * 2));
+        d.mesh.setMatrixAt(i, _m4);
+      });
+      d.mesh.instanceMatrix.needsUpdate = true;
+    }
+    const w = p.works;
+    if (this.mound && w.material) {
+      const h = pileSurface(w), r = w.material.r * Math.max(0.15, Math.sqrt(Math.max(0, w.left) / w.material.t));
+      this.mound.visible = h > 0.05;
+      this.mound.scale.set(r, h, r);
+      this.mound.position.set(w.material.x, h / 2, w.material.z);
+    }
+    if (this.truckLoad && w.dump) {
+      const k = Math.min(1, w.dumped / Math.max(1, w.dumpCap));
+      this.truckLoad.visible = k > 0.01;
+      this.truckLoad.scale.set(w.dump.w * 0.9, 1.2 * k, w.dump.d * 0.85);
+      this.truckLoad.position.set(w.dump.x, w.dump.y + 0.6 * k, w.dump.z);
     }
 
     // Eslinga: los ramales de la física (fase 26); con orejetas (tándem), 4 ramales dibujados hasta el punto
@@ -253,6 +304,17 @@ export class Rigging {
 const LOAD_GEO: Record<string, () => THREE.BufferGeometry> = {
   wtower: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 24),
   hub: () => new THREE.SphereGeometry(0.5, 16, 10),
+  // fase 33: accesorios y piezas (solo dibujo; la bola sí es una esfera en la física)
+  ball: () => new THREE.SphereGeometry(0.5, 20, 14),
+  magnet: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 28),
+  pile: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 16),
+  pipe: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 16).rotateZ(Math.PI / 2),
+  clam: () => {
+    // dos valvas redondeadas: media esfera aplastada
+    const g = new THREE.SphereGeometry(0.5, 18, 10, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.65);
+    g.translate(0, 0.18, 0);
+    return g;
+  },
   blade: () => {
     const g = new THREE.BoxGeometry(1, 1, 1, 10, 1, 1), p = g.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
@@ -276,6 +338,7 @@ function loadGeo(kind?: string) {
 
 /** Profundidad para las sombras, sin texturas (las cargas son opacas: la etiqueta no cambia la sombra) */
 const PLAIN_DEPTH = new THREE.MeshDepthMaterial();
+const _p = new THREE.Vector3();
 
 /** Carga de un nivel: su color, con la etiqueta y las toneladas */
 function labelTexture(label: string, mass: number, color: string) {

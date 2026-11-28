@@ -26,6 +26,8 @@ export const BENCH_CASES: BenchCase[] = [
   { name: 'Nivel 26 · atardecer', search: '?nivel=26' },
   // fase 30: el nivel 14 con dos jugadores y pantalla dividida (la escena se dibuja dos veces)
   { name: 'Nivel 14 · dos jugadores', search: '?nivel=14&coop=1' },
+  // fase 33: el muro de la demolición (40 bloques con física, instanciados)
+  { name: 'Nivel 27 · demolición', search: '?nivel=27' },
 ];
 
 export interface BenchRow {

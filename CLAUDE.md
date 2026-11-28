@@ -77,6 +77,7 @@ Botón **Opciones** (columna izquierda): recuadro del gancho, vibración del man
 **Esc** también salta la repetición del fallo.
 Fase 26: **Z / U** cuerdas guía (girar la carga colgada a la izquierda / derecha).
 Fase 29: selector **Idioma** en la columna izquierda (`?idioma=es|en`).
+Fase 33: **I** accesorio del gancho (abrir / cerrar la almeja o la pinza, encender / apagar el imán o el vibrohincador).
 Fase 30: tándem para dos (`?coop=1`): el **jugador 2** usa un mando (el mapa de siempre; **Y** cambia la cámara de su
 mitad; Tab no hace nada). Fase 32: **mandos táctiles** en celular y tableta (`?tactil=1` para forzarlos).
 
@@ -289,6 +290,11 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   mandos táctiles (dos palancas en las esquinas de abajo y botones al lado), calidad baja por defecto en móviles,
   instalable como app (manifiesto e iconos) y sin internet después de abrirlo una vez (service worker). Pruebas en
   `ui/touch.test.ts` y dos casos en Playwright (celular emulado y sin red).
+- **Fase 33** (accesorios del gancho; Jesús pidió el bloque C con total autonomía): bola de demolición, almeja,
+  electroimán, pinza y vibrohincador, que se enganchan y se cambian en el suelo como cualquier carga (tecla I para
+  manejarlos), y cuatro niveles: 27 "Demolición con bola", 28 "Excavación con almeja", 29 "Desguace con
+  electroimán" y 30 "Pinza y pilotes". Pruebas en `physics/tools.test.ts` (enganche y masa en el LMI, imán, golpe de la
+  bola y derrumbe, almeja, hincado, instantánea a mitad del derribo).
 
 ### Mapa del código
 - `src/crane/cranes.ts`: `CRANES` (las 11 grúas; el literal se copió tal cual de la referencia y una prueba lo compara),
@@ -533,6 +539,14 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   `loadSettings(…, mobile)` en `settings.ts`, clase `touch-on` en `#hud`. `public/` (manifiesto, `icon.svg`,
   `icon-192/512.png`), `offline.ts` en la raíz (plugin de Vite: escribe `dist/sw.js` al compilar) con el código en
   `src/ui/swSource.ts`; `main.ts` lo registra en producción. Textos en `t.touch`.
+- Fase 33: `physics/tools.ts` (sin DOM: `ToolKind`, `TOOLS` con masas y medidas, `isTool`, `ToolState` en
+  `Physics.tool` (encendido, lo recogido con juntas fijas, material de la almeja), `Works` en `Physics.works` (una por
+  mundo: juntas del muro y su rotura, material, caja del camión, sitios de pilotes; `wallBlocks`, `pileSurface`,
+  `MOUND_H`), `stepMagnet`, `grabOne`, `under`), `Physics.toggleTool`/`stepTool`/`settlePile`, grupos `G_GROUND`/
+  `PILE_SINK_GROUPS`, `CrewState.tool` y `PhysSnap.works` (opcionales), acción `tool` (I) y `Cmd` `'tool'`,
+  `levels/toolLevels.ts` (`TOOL_LEVELS` = 27–30 al final de `ALL_LEVELS`, `toolCrate`), `Level.wall`/`safety`/
+  `material`/`dump`/`digTarget`/`spillMax`/`pileSpots`, `LevelZone.loose`, `zoneLoad` en `setup.ts`, `toolGoals` en
+  `rules.ts`, en `rigging.ts` el muro instanciado, el montón y la carga del camión. Textos en `t.tools`.
 - `src/ui/input.ts`, `hud.ts`: teclas, HUD y cartel de vuelco. En desarrollo, `window.__gruas` (S, C, phys, ctx, dyn, pose,
   cut…, de la grúa que se maneja; `units`, todas) y `__gruas.advance(s)`, que avanza la simulación sin `requestAnimationFrame` (el panel oculto del navegador no
   dibuja cuadros; así se puede probar desde la consola).
@@ -1192,6 +1206,25 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   caché (las páginas, con cualquier consulta, son `index.html`; `ignoreVary` porque los módulos llevan `Origin`).
   Una versión nueva se instala en la visita siguiente y se ve al recargar. Playwright bloquea el service worker
   salvo en la prueba sin red. Iconos hechos por el juego (grúa sobre ruedas), pasados a PNG con Playwright.
+- **Accesorios (fase 33)**, decisiones y datos del juego (la fase pedía preguntar masas y medidas; Jesús pidió no
+  esperar): bola 3 t (Ø 1,2 m, esfera en la física), almeja 2,4 t con 4 t por cucharada, imán 1,8 t que levanta 5 t,
+  pinza 1,2 t (8 t), vibrohincador 3,5 t (12 t). Un accesorio es una **carga** (kind = su tipo): se engancha con
+  Espacio con una eslinga corta de 0,3 m y se suelta apoyado, así cambiarlos es dejar uno en el suelo y enganchar otro.
+  Lo recogido va con **juntas fijas** al accesorio (en la posición del momento); su masa y la del material suman en
+  el LMI (`loadOnHook`) y en la tensión medida. El imán recoge mientras está encendido lo que tenga debajo a ≤ 0,5 m;
+  la pinza y el vibrohincador, al cerrar. **Muro**: bloques unidos con juntas fijas a sus vecinos y la fila de abajo
+  al suelo, con 2 cm de holgura de lado (tocándose, el rozamiento con los vecinos todavía unidos frenaba los bloques
+  sueltos y la bola rebotaba); antes de cada paso, la bola a más de 1,2 m/s que va a tocar un bloque rompe las juntas
+  de los bloques a ≤ 1,3 m y los empuja con el 60 % de su velocidad (con el contacto solo rebotaba); lo que se queda sin
+  camino de juntas al suelo se suelta entero. Gana con todos los bloques por debajo de 1,5 m; un bloque fuera de la
+  zona vallada, falla. **Almeja**: material como volumen (montón cónico que baja con la raíz de lo que queda, sin
+  esferas: no cuesta nada); cerrar dentro del montón (fondo a ≤ 0,6 m de su superficie) la llena; abrir sobre la caja
+  del camión carga, sobre el montón lo devuelve, en otro sitio lo derrama (falla con más de 4 t). **Pilotes**: vibrando
+  con la punta en su marca, el pilote deja de chocar con el suelo (grupo propio del suelo), baja como mucho a
+  0,35 m/s y una guía lo endereza un 8 % por paso; al apagar, si está hincado queda fijo (cuerpo `Fixed`). Gana
+  hincado a su profundidad, en su marca y con menos de 3°. La bola no cuenta golpes; las cargas de las zonas
+  "sueltas" (`loose`: contenedor, estante) valen a cualquier altura y giro. La tecla del accesorio es la I (era la
+  única letra libre; la prueba de teclas de Playwright usa el 7).
 - **Repeticiones (fase 28)**: son la grabación de la fase 15 desde el principio del turno + la URL de la partida;
   al abrirla se monta la misma partida y se vuelve a simular. Van detrás de `#` (pueden ser largas y no se mandan al
   servidor). Seguir una partida guardada o rebobinar deja el turno sin repetición (`cleanRun`). Mientras se ve no
@@ -1348,6 +1381,10 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   jugadores": 60 fps, peor cuadro 16,8 ms, 232 draw calls (145 con un jugador), ~178.000 triángulos (110.000),
   render CPU 4,5 ms (2,4). El tiempo de GPU del banco no vale con la pantalla dividida (como con el recuadro). Los
   demás casos, iguales que en la fase 27.
+- Fase 33 (`?bench=1`, Chromium sin ventana sobre la Intel, 1920×1080, calidad alta): caso nuevo "Nivel 27 ·
+  demolición" (LR 300 y el muro de 40 bloques con física, una malla instanciada): 60 fps, peor cuadro 16,8 ms,
+  61 draw calls, física 0,46 ms por paso. Mide el muro de pie (el banco gira la superestructura), no el derrumbe. Los
+  demás casos, iguales.
 
 ### Pendientes
 - Rapier: si una versión nueva da las fuerzas de las juntas, cambiar la tensión medida por la real (comparando antes).
@@ -1428,6 +1465,10 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
 - Fase 27: el aerogenerador no lo terminó ningún guion (solo la victoria con las piezas puestas a mano y el plan de
   izaje); los guiones del 25 y el 26 tardan bastante más que el par (el operador de guion obedece señales con
   movimientos finos). Jesús no ha revisado los pesos, el límite de viento ni la luz en la laptop.
+- Fase 33: los niveles 27–30 no los terminó ningún guion (las pruebas manejan cada accesorio por separado, a veces
+  teletransportando piezas); falta comprobar que se pueden jugar enteros y su dificultad. La almeja no se dibuja
+  abierta o cerrada (solo el aviso); el imán no se ve encendido. Los mandos del mando (gamepad) no tienen la tecla de
+  accesorio (en táctil está en "Más"). El banco mide el muro de pie, no el derrumbe.
 - Fase 32: no se probó en un celular de verdad (solo Chromium con el celular emulado); falta ver el rendimiento en
   un móvil y si la instalación como app funciona en Android e iOS desde GitHub Pages. El nivel 1 no se terminó con
   los mandos táctiles (la prueba mueve la palanca y baja el gancho).

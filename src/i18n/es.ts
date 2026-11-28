@@ -56,6 +56,7 @@ export const es = {
       mount: 'montaje (plumín, torre)', view: 'cambiar de cámara', switch: 'cambiar de grúa (tándem)',
       reset: 'reponer la carga (prueba libre)', bypass: 'puentear el LMI (prueba libre)', rewind: 'rebobinar 10 s (prueba libre)', mute: 'sonido sí / no',
       help: 'abrir / cerrar la ayuda', chart: 'tabla de cargas', checklist: 'lista de chequeo (niveles con gente)',
+      tool: 'accesorio: abrir / cerrar, encender / apagar',
     },
     groups: { drive: 'Conducción', crane: 'Pluma y gancho', mount: 'Montajes', game: 'Juego' },
   },
@@ -872,11 +873,30 @@ export const es = {
     btn: 'Dos jugadores',
     help: 'Tándem para dos: el jugador 1 maneja la grúa de la izquierda con el teclado (o el primer mando); el jugador 2, la de la derecha con un mando (con dos mandos, el segundo). Y del mando 2 cambia su cámara.',
   },
+  /** Fase 33: accesorios del gancho (tecla de accesorio) */
+  tools: {
+    none: 'No hay accesorio en el gancho ({tool} maneja la almeja, la pinza, el imán y el vibrohincador)',
+    ballNoKey: 'La bola no tiene mando: se balancea girando y moviendo la pluma',
+    magnetOn: 'Imán encendido', magnetOff: 'Imán apagado: la chatarra cae',
+    open: 'Abierta', closedEmpty: 'Cerrada (sin nada)', grabbed: 'Cerrada: carga sujeta',
+    vibroOn: 'Vibrohincador sujeto al pilote y vibrando: baja el cable para hincarlo',
+    vibroOff: 'Vibrohincador apagado: pilote suelto', noPile: 'No hay un pilote debajo del vibrohincador',
+    scooped: (t: number) => `Almeja cerrada: ${t.toFixed(1).replace('.', ',')} t de material`,
+    dumped: (t: number) => `Descargadas ${t.toFixed(1).replace('.', ',')} t en el camión`,
+    backToPile: 'Material devuelto al montón',
+    spilled: (t: number) => `¡${t.toFixed(1).replace('.', ',')} t derramadas fuera del camión!`,
+    hudOn: 'encendido', hudOff: 'apagado', hudClosed: 'cerrada', hudOpen: 'abierta',
+    dig: (d: number, of: number) => `Camión ${d.toFixed(0)} / ${of} t`,
+    debrisTitle: 'Escombro fuera de la zona de seguridad',
+    debris: 'Un bloque salió de la zona vallada. Golpea la estructura desde fuera hacia dentro, sin dar a la bola más vuelo del necesario.',
+    spillTitle: 'Demasiado material derramado',
+    spill: 'Abre la almeja solo encima de la caja del camión.',
+  },
   /** Fase 32: mandos táctiles */
   touch: {
     left: 'giro · pluma', leftDrive: 'marcha · dirección', right: 'cable · telescopio',
     drive: '🚚 Conducir', fine: 'Fino', more: '⋯ Más', hook: 'Gancho', outriggers: 'Estabiliz.', view: 'Cámara',
-    extra: { ballast: 'Lastre', yguy: 'Y-guy', mount: 'Montaje', chart: 'Tabla de cargas', switch: 'Cambiar de grúa', help: 'Ayuda' } as Record<string, string>,
+    extra: { ballast: 'Lastre', yguy: 'Y-guy', mount: 'Montaje', tool: 'Accesorio', chart: 'Tabla de cargas', switch: 'Cambiar de grúa', help: 'Ayuda' } as Record<string, string>,
   },
   /** Fase 29: selector de idioma */
   lang: {

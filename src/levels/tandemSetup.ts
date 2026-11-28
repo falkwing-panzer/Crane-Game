@@ -1,3 +1,4 @@
+import { TOOL_LEVELS } from './toolLevels';
 import { FLIP_LEVEL } from './flip';
 import { SCENARIO_LEVELS } from './scenarios';
 // Izaje en tándem (fase 10): la prueba libre (?tandem=1) y el nivel 14 "Columna en tándem". Sin three.js (se usa en
@@ -118,7 +119,7 @@ export const TANDEM_LEVEL: Level = {
 };
 
 /** Los 13 niveles de la referencia, el de tándem (fase 10), los de las fases 23–24 (15–22) el volteo (fase 26, 23) y los escenarios de la fase 27 (24–26) */
-export const ALL_LEVELS: Level[] = [...LEVELS, TANDEM_LEVEL, ...SAFETY_LEVELS, ...MISSION_LEVELS, FLIP_LEVEL, ...SCENARIO_LEVELS];
+export const ALL_LEVELS: Level[] = [...LEVELS, TANDEM_LEVEL, ...SAFETY_LEVELS, ...MISSION_LEVELS, FLIP_LEVEL, ...SCENARIO_LEVELS, ...TOOL_LEVELS];
 
 /** La columna del nivel de tándem en el mundo: centro (sobre el transportador) y orejetas */
 export function tandemColumn(L: Level): { pos: V3; lugs: V3[] } {
