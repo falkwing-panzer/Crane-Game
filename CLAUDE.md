@@ -82,7 +82,8 @@ Fase 30: tándem para dos (`?coop=1`): el **jugador 2** usa un mando (el mapa de
 mitad; Tab no hace nada). Fase 32: **mandos táctiles** en celular y tableta (`?tactil=1` para forzarlos).
 
 ## Estado y decisiones
-Se trabaja por fases (ver `FASES.md`), con `/clear` entre fases. **Al cerrar cada fase, actualizar esta sección**
+Se trabaja por fases (`FASES.md` = 1.0, `FASES-2.md` = 2.0, fases 13–41; **`FASES-3.md` = 3.0, fases 42–59**, cada
+una con su prompt), con `/clear` entre fases. **Al cerrar cada fase, actualizar esta sección**
 (estado, decisiones con su porqué, pendientes y medidas de rendimiento) para que la siguiente fase no rehaga ni
 contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el historial de git no va aquí.
 
@@ -1482,6 +1483,14 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   cuenta), Tauri/Steam (instalar Rust, firma, cuenta de Steamworks) y crear la cuenta y la página de itch.io (guía en
   `docs/DISTRIBUCION.md`). Revisar con él: guion de la historia, medidas de la grúa torre y valores del juego de las
   fases 33–37 (ver Decisiones).
+- **Siguiente paso (3.0)**: plan en `FASES-3.md` (aprobado por Jesús como lista de ideas, sin elegir orden): bloque D
+  (42 mando completo, 43 que se vea lo que pasa, 44 partidas completas por guion de los niveles 27–40, 45 motor IV),
+  bloque E (46–50: contenido con lo que ya existe) y bloque F (51–55 grúas nuevas: **piden datos a Jesús antes de
+  modelar**; 56–59 con lo que ya hay). Jesús dejó **el mando para después** (pidió ideas de contenido primero); falta
+  que elija por qué fase empezar (se le propuso la 42 o la 46). Preguntar antes de empezar.
+- **Sin decidir con Jesús**: subir la rama `fase-33` y abrir su PR (el bloque C entero; va sobre `fase-32` = PR #38).
+  Seguir la forma de trabajar de "Acción de GitHub y merges" (merge solo con su permiso).
+- Si el uso de Claude se acerca al límite en una tanda larga, Jesús pidió parar y programar seguir de madrugada (~4:00).
 - Rapier: si una versión nueva da las fuerzas de las juntas, cambiar la tensión medida por la real (comparando antes).
 - Posible mejora de carga: el `.wasm` empieza a bajar cuando ya llegó `app.js` (no se puede precargar desde
   `index.html` porque su nombre lleva hash).
