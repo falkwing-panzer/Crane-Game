@@ -51,6 +51,16 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+      # Fase 39: el zip para subir a itch.io (dist/ con index.html en la raíz), descargable desde la ejecución
+      - name: Zip para itch.io
+        if: github.event_name != 'pull_request'
+        run: npm run zip
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: grua-itch
+          path: grua-itch.zip
+          retention-days: 30
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:

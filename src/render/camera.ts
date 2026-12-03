@@ -161,6 +161,29 @@ export class CameraRig {
     this.cycle(S, pose);
   }
 
+  private beforePhoto: CamMode | null = null;
+
+  /**
+   * Fase 37: modo foto. La cámara queda libre donde está (solo la mueve el ratón) y se ve la cabina; al salir, vuelve
+   * al modo de antes.
+   */
+  photo(on: boolean) {
+    const { controls, camera } = this.ctx;
+    if (on && this.beforePhoto === null) {
+      this.beforePhoto = this.mode;
+      this.mode = 'libre';
+      camera.up.set(0, 1, 0);
+      controls.enabled = true;
+      for (const m of this.cab) m.visible = true;
+      this.blend = 1;
+    } else if (!on && this.beforePhoto !== null) {
+      this.mode = this.beforePhoto;
+      this.beforePhoto = null;
+      controls.enabled = this.mode === 'orbita' || this.mode === 'libre';
+      for (const m of this.cab) m.visible = this.mode !== 'cabina';
+    }
+  }
+
   cycle(S: CraneState, pose: Pose): string {
     const order = this.only ?? (this.freeCenter ? ORDER : ORDER.filter((m) => m !== 'libre'));
     this.mode = order[(order.indexOf(this.mode) + 1) % order.length];

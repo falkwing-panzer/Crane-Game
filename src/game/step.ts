@@ -156,7 +156,7 @@ export class GameStep {
     // aterrizajes y golpes de la carga (tándem: los registra cada grúa que la lleva)
     for (const u of units) {
       for (const e of u.phys.events.splice(0)) {
-        if (e.kind === 'land') bus.emit('land', { unit: u.i, v: e.v, fragile: e.load.fragile });
+        if (e.kind === 'land') bus.emit('land', { unit: u.i, v: e.v, fragile: e.load.fragile, kind: e.load.kind });
         else bus.emit('strike', { unit: u.i, v: e.v });
       }
     }

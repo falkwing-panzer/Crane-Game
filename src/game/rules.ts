@@ -1,7 +1,9 @@
 import { FIXED_DT } from '../physics/world';
 import { apply } from '../crane/pose';
 import { boomFoot, headPos } from '../crane/kinematics';
-import { allPlaced } from '../levels/setup';
+import { allPlaced, zoneLoad } from '../levels/setup';
+import { isTool } from '../physics/tools';
+import type { Physics } from '../physics/world';
 import { OVER_T, ROLL_MAX, SIDE_LOAD, SIDE_MAX, SIDE_T, SIDE_WARN, rollOf } from '../levels/tandemSetup';
 import { HARD_LANDING, LANDING_MIN, LINE_WARN, WINDK, lineMargin, windArea, windForce } from '../levels/rules';
 import type { Level } from '../levels/levels';
@@ -13,6 +15,7 @@ import { EXCL_T, overWorker } from '../levels/people';
 import { axleLoad } from '../crane/axles';
 import { active, capFactor, gustAt, gustWarnings, starting, LEAK_RATE, LEAK_T, STORM_ANG, STORM_GRACE } from '../levels/events';
 import type { Session } from './session';
+import { hardRules } from './hardRules';
 
 import { t, dtext } from '../i18n';
 
@@ -37,7 +40,9 @@ export class LevelRules {
       bus.on('land', (e) => {
         if (run.done || e.v < LANDING_MIN) return;
         if (e.fragile && e.v > e.fragile) {
-          this.finish({ title: tr.glassTitle, text: tr.glass(e.v, e.fragile) });
+          // fase 35: un rescate (camión, coche) que se golpea al apoyarlo
+          if (e.kind === 'wreck' || e.kind === 'wreckcar') this.finish({ title: t.climb.damageTitle, text: t.climb.damage(e.v, e.fragile) });
+          else this.finish({ title: tr.glassTitle, text: tr.glass(e.v, e.fragile) });
           return;
         }
         if (e.v > HARD_LANDING) { run.hard++; bus.emit('say', { text: tr.hard(e.v), s: 2 }); }
@@ -102,10 +107,23 @@ export class LevelRules {
     // checkWin: cada 0,25 s, sin nada enganchado, todas las cargas sueltas y quietas en una zona
     if ((this.winCheck += dt) >= 0.25 && !ses.tipped(units[0])) {
       this.winCheck = 0;
-      if (units.every((u) => !u.phys.attached) && allPlaced(phys.loads.map((l) => phys.placed(l)), L.zones)) { this.finish(null); return false; }
+      // fase 33: un accesorio puede seguir enganchado (vacío); escombro, pilotes y material tienen su objetivo
+      const free = units.every((u) => !u.phys.attached || (isTool(u.phys.attached.kind) && !u.phys.tool.grabbed.length && !u.phys.tool.fill));
+      const loads = phys.loads.filter((l) => zoneLoad(l.kind));
+      if (free && allPlaced(loads.map((l) => phys.placed(l)), L.zones) && toolGoals(L, phys)) { this.finish(null); return false; }
     }
     run.bumpCd = Math.max(0, run.bumpCd - dt);
     if (L.trucks) this.trucks(dt);
+    // fase 33: escombro fuera de la zona vallada, material derramado
+    const tt = t.tools;
+    if (L.safety && phys.loads.some((l) => l.kind === 'debris' && outside(l.body.translation(), L.safety!))) {
+      this.finish({ title: tt.debrisTitle, text: tt.debris });
+      return false;
+    }
+    if (L.spillMax !== undefined && phys.works.spilled > L.spillMax) {
+      this.finish({ title: tt.spillTitle, text: tt.spill });
+      return false;
+    }
     if (L.events && !this.events(dt)) return false;
     // viento sobre la carga enganchada o el gancho (step de la referencia); tándem: lo pone una sola grúa
     for (const u of units) {
@@ -152,6 +170,7 @@ export class LevelRules {
     if (L.tandem && !this.tandem()) return false;
     if (!this.people()) return false;
     if (!this.bridges()) return false;
+    if (L.hard && !hardRules({ ses, bump: (x) => this.bump(x), finish: (f) => this.finish(f) })) return false;
     if (!L.lines?.length || ses.tipped(ses.units[0])) return true;
     const { T, S, phys, pose } = ses.units[0];
     const hk = phys.hookBody.translation(), a = phys.attached;
@@ -337,4 +356,30 @@ export class LevelRules {
     }
     return true;
   }
+}
+
+/** Fase 33: fuera de la zona vallada (planta) */
+const outside = (p: { x: number; z: number }, b: { x0: number; x1: number; z0: number; z1: number }) => p.x < b.x0 || p.x > b.x1 || p.z < b.z0 || p.z > b.z1;
+
+/**
+ * Fase 33: objetivos de los niveles con accesorios (además de las zonas): el muro en el suelo (ningún bloque con su
+ * parte de arriba por encima de 1,5 m), las toneladas en el camión y los pilotes hincados (fijos, a su profundidad, en
+ * su sitio y verticales).
+ */
+export function toolGoals(L: import('../levels/levels').Level, phys: Physics) {
+  if (L.wall && phys.loads.some((l) => l.kind === 'debris' && l.body.translation().y + l.half.y > 1.5)) return false;
+  if (L.digTarget && phys.works.dumped < L.digTarget - 1e-6) return false;
+  // fase 35: los tramos del trepado metidos
+  if (L.climb && (phys.works.climb?.done ?? 0) < L.climb.n) return false;
+  if (L.pileSpots) {
+    const piles = phys.loads.filter((l) => l.kind === 'pile');
+    const done = (l: typeof piles[number]) => {
+      if (!l.body.isFixed()) return false;
+      const bot = phys.bodyPoint(l.body, 0, -l.half.y, 0), top = phys.bodyPoint(l.body, 0, l.half.y, 0);
+      const tilt = Math.atan2(Math.hypot(top.x - bot.x, top.z - bot.z), top.y - bot.y);
+      return tilt < (3 * Math.PI) / 180 && L.pileSpots!.some((s) => Math.hypot(bot.x - s.x, bot.z - s.z) < s.r && bot.y <= -s.depth + 0.15);
+    };
+    if (!L.pileSpots.every((s) => piles.some((l) => done(l) && Math.hypot(l.body.translation().x - s.x, l.body.translation().z - s.z) < s.r + 0.3))) return false;
+  }
+  return true;
 }

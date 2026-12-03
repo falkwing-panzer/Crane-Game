@@ -53,8 +53,9 @@ export function helpGroups(f: HelpFlags, k: KeyMap = activeKeys()): HelpGroup[] 
   else if (f.tower) crane.push([two('ti', 'to'), h.trolley]);
   else if (f.tele) crane.push([two('ti', 'to'), h.tele]);
   crane.push([two('hu', 'hd'), h.hoist]);
-  crane.push([K('hook'), h.hook]);
   crane.push([two('tgl', 'tgr'), h.guide]);
+  crane.push([K('tool'), t.keys.actions.tool]); // fase 33: accesorio del gancho
+  crane.push([K('reeve'), t.keys.actions.reeve]); // fase 34: ramales del cable
   if (f.tie) crane.push([K('hook'), h.tie]);
   crane.push([K('fine'), h.fine]);
   g.push({ title: h.crane, keys: crane });
@@ -67,7 +68,7 @@ export function helpGroups(f: HelpFlags, k: KeyMap = activeKeys()): HelpGroup[] 
   if (f.superlift) mount.push([two('sli', 'slo'), h.superlift]);
   if (mount.length) g.push({ title: h.mount, keys: mount });
 
-  const cam: [string, string][] = [[K('view'), f.tandem ? h.camTandem : h.cam], [h.mouse, h.mouseText]];
+  const cam: [string, string][] = [[K('view'), f.tandem ? h.camTandem : h.cam], [h.mouse, h.mouseText], [K('photo'), t.keys.actions.photo]];
   if (f.tandem) cam.push([K('switch'), h.switch]);
   g.push({ title: f.tandem ? h.camTitleTandem : h.camTitle, keys: cam });
 
@@ -103,8 +104,8 @@ export function helpHtml(groups: HelpGroup[]) {
 export const KEY_GROUPS: [keyof typeof t.keys.groups, Action[]][] = [
   ['drive', ['fw', 'bk', 'stl', 'str', 'outriggers']],
   ['crane', ['sll', 'slr', 'lu', 'ld', 'ti', 'to', 'hu', 'hd', 'ju', 'jd', 'sli', 'slo', 'tgl', 'tgr', 'fine', 'hook']],
-  ['mount', ['ballast', 'yguy', 'mount']],
-  ['game', ['view', 'chart', 'checklist', 'switch', 'reset', 'bypass', 'rewind', 'mute', 'help']],
+  ['mount', ['ballast', 'yguy', 'mount', 'tool', 'reeve']],
+  ['game', ['view', 'photo', 'chart', 'checklist', 'switch', 'reset', 'bypass', 'rewind', 'mute', 'help']],
 ];
 
 /** HTML del editor: un botón con la tecla de cada acción */

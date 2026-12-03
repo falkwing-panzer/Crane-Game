@@ -31,7 +31,7 @@ export function buildLevelSite(scene: THREE.Scene, L: Level) {
       color: SOFT_COLOR[s.kind], polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     }));
     m.rotation.x = -Math.PI / 2;
-    m.position.set(s.x, 0.012, s.z);
+    m.position.set(s.x, s.y ?? 0.012, s.z);
     m.receiveShadow = true;
     scene.add(m);
   }

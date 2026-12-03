@@ -19,17 +19,43 @@ export interface LevelCrate {
   x: number; z: number; w: number; d: number; h: number; m: number; label: string; color: string; kind: string; fragile?: number;
   /** Tándem (fase 10, no está en la referencia): orejetas en el marco de la carga (0 = cabeza, 1 = pie) */
   lugs?: { x: number; y: number; z: number }[];
-  /** Se coloca de pie sobre su eje x (la columna del tándem va tumbada a lo largo de x) */
-  stand?: 'x';
+  /** Se coloca de pie sobre su eje x (la columna del tándem va tumbada a lo largo de x); fase 35, z (el camión volcado) */
+  stand?: 'x' | 'z';
+  /**
+   * Fase 35: orden de montaje (se atornilla al dejarla en su zona si las anteriores ya están); pieza fija desde el
+   * principio; parte de arriba de la grúa torre que sube la jaula de trepado; plataforma del carril de la jaula.
+   */
+  seq?: number; fixed?: boolean; top?: boolean; rail?: boolean;
+  /** Fase 35: altura de apoyo dada (la grúa torre: la pluma va al lado de la cabeza, no encima de nada) */
+  y?: number;
   /** Cesta de personal (fase 23): operarios dentro; límites más estrictos mientras cuelga */
   people?: number;
+  /**
+   * Fase 34: centro de masas descentrado (marco de la carga, m) con puntos de enganche marcados (x, z de la cara de
+   * arriba); peso del albarán (lo que se ve; `m` es el de verdad); líquido (t que se mueven, alto del líquido, m); tramo
+   * de una tubería (`group`: los tramos del mismo grupo, en orden a lo largo de x, se unen por juntas).
+   */
+  cog?: { x: number; y: number; z: number };
+  picks?: { x: number; z: number }[];
+  declared?: number;
+  liquid?: { m: number; depth: number };
+  group?: number;
 }
 /** Una grúa del tándem: rumbo, giro y ángulo de pluma; se coloca con la cabeza sobre su orejeta */
 export interface TandemCrane { id: CraneId; h: number; slew: number; ang?: number; Lb?: number }
-export interface LevelZone { x: number; z: number; w: number; d: number; y: number; label: string; stack?: number }
+/** `loose` (fase 33): vale cualquier altura y giro dentro (chatarra amontonada en un contenedor, tubos en un estante) */
+export interface LevelZone { x: number; z: number; w: number; d: number; y: number; label: string; stack?: number; loose?: boolean }
 export interface PowerLine { a: [number, number]; b: [number, number]; y: number; kv: string; clear: number; poles: number[] }
 export interface Level {
   name: string; type: string;
+  /** Fase 34: cargas difíciles (sus reglas) y barcaza con olas */
+  hard?: boolean;
+  /** Fase 35: piezas que se atornillan en orden (`LevelCrate.seq`) y trepado de la grúa torre */
+  bolt?: boolean;
+  /** Fase 37: nieve cayendo (dibujo) y agarre del suelo helado (0…1) */
+  snow?: boolean; ice?: number;
+  climb?: { n: number; H: number; top: number; rail: { x: number; z: number }; gap: { x: number; z: number } };
+  barge?: import('../physics/hard').BargeDef;
   /** Tiempo de referencia para la tercera estrella (s) */
   par: number;
   /** Límite de tiempo (s), solo en el contrarreloj */
@@ -46,7 +72,7 @@ export interface Level {
   brief: string; tips: string[];
   boxes: LevelBox[]; crates: LevelCrate[]; zones: LevelZone[];
   lines?: PowerLine[];
-  soft?: { x: number; z: number; w: number; d: number; kind: SoftKind }[];
+  soft?: { x: number; z: number; w: number; d: number; kind: SoftKind; y?: number }[];
   /** Medidas de la obra (m, x y z) si no es la de la referencia (WW × WD). Fase 10. */
   size?: [number, number];
   /** Izaje en tándem (fase 10): grúa principal (orejeta 0) y de cola (orejeta 1) de la primera carga */
@@ -80,6 +106,15 @@ export interface Level {
   /** Luz: atardecer o noche (por defecto, de día) y focos de trabajo (x, z, alto) */
   light?: 'atardecer' | 'noche';
   lamps?: [number, number, number][];
+  /** Fase 33: muro a derribar (bloques unidos que la bola rompe) y zona vallada de la que no puede salir escombro */
+  wall?: import('../physics/tools').WallDef;
+  safety?: { x0: number; x1: number; z0: number; z1: number };
+  /** Fase 33: montón de material de la almeja, caja del camión, toneladas a cargar y máximo derramado */
+  material?: import('../physics/tools').MaterialDef;
+  dump?: import('../physics/tools').BoxDef;
+  digTarget?: number; spillMax?: number;
+  /** Fase 33: sitios donde hincar los pilotes */
+  pileSpots?: import('../physics/tools').PileSpot[];
 }
 
 const B = (x: number, z: number, w: number, d: number, h: number, kind: BoxKind = 'building', extra: { color?: string } = {}): LevelBox => ({ x, z, w, d, h, kind, ...extra });

@@ -60,6 +60,8 @@ export interface Readout {
   tower?: { text: string; p: number } | null;
   /** Tándem: ángulo del cable con la vertical (°) y el máximo (null sin carga con orejetas) */
   side?: { deg: number; max: number } | null;
+  /** Fase 34: ramales del cable, lo que aguanta el cable (t) y cambio en marcha (s que faltan, ramales nuevos) */
+  falls?: { n: number; cap: number; rv: number; to: number } | null;
 }
 
 /** Indicadores de montaje: verde montado, amarillo montando, gris desmontado. */
@@ -267,6 +269,7 @@ export class Hud {
       (ex ? '' : `${h.capacity} <b class="${r.mHook > r.rated ? 'bad' : ''}">${f(r.mHook)} / ${f(r.rated)} t</b><br>`) +
       `${h.tension} <b>${f(r.tension, 2)} t</b><br>` +
       (r.side ? h.sideAngleMax(f(r.side.deg), r.side.deg > r.side.max ? 'bad' : r.side.deg > (r.side.max * 2) / 3 ? 'warn' : '', r.side.max) + '<br>' : '') +
+      (r.falls ? (r.falls.rv ? `<span class="warn">${t.reeve.hudBusy(r.falls.to, r.falls.rv)}</span>` : t.reeve.hud(r.falls.n, f(r.falls.cap))) + '<br>' : '') +
       assemblyLine(r) +
       `<small>${h.support(r.mode)}</small>`;
   }

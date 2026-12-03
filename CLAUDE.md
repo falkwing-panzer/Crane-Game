@@ -77,11 +77,13 @@ Botón **Opciones** (columna izquierda): recuadro del gancho, vibración del man
 **Esc** también salta la repetición del fallo.
 Fase 26: **Z / U** cuerdas guía (girar la carga colgada a la izquierda / derecha).
 Fase 29: selector **Idioma** en la columna izquierda (`?idioma=es|en`).
+Fase 37: **9** modo foto (Intro guarda el PNG, Esc sale); casilla **Nieve** en la prueba libre. Fase 34: **8** ramales del cable (con el gancho apoyado y sin carga; 20 s). Fase 33: **I** accesorio del gancho (abrir / cerrar la almeja o la pinza, encender / apagar el imán o el vibrohincador).
 Fase 30: tándem para dos (`?coop=1`): el **jugador 2** usa un mando (el mapa de siempre; **Y** cambia la cámara de su
 mitad; Tab no hace nada). Fase 32: **mandos táctiles** en celular y tableta (`?tactil=1` para forzarlos).
 
 ## Estado y decisiones
-Se trabaja por fases (ver `FASES.md`), con `/clear` entre fases. **Al cerrar cada fase, actualizar esta sección**
+Se trabaja por fases (`FASES.md` = 1.0, `FASES-2.md` = 2.0, fases 13–41; **`FASES-3.md` = 3.0, fases 42–59**, cada
+una con su prompt), con `/clear` entre fases. **Al cerrar cada fase, actualizar esta sección**
 (estado, decisiones con su porqué, pendientes y medidas de rendimiento) para que la siguiente fase no rehaga ni
 contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el historial de git no va aquí.
 
@@ -289,6 +291,33 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   mandos táctiles (dos palancas en las esquinas de abajo y botones al lado), calidad baja por defecto en móviles,
   instalable como app (manifiesto e iconos) y sin internet después de abrirlo una vez (service worker). Pruebas en
   `ui/touch.test.ts` y dos casos en Playwright (celular emulado y sin red).
+- **Fase 33** (accesorios del gancho; Jesús pidió el bloque C con total autonomía): bola de demolición, almeja,
+  electroimán, pinza y vibrohincador, que se enganchan y se cambian en el suelo como cualquier carga (tecla I para
+  manejarlos), y cuatro niveles: 27 "Demolición con bola", 28 "Excavación con almeja", 29 "Desguace con
+  electroimán" y 30 "Pinza y pilotes". Pruebas en `physics/tools.test.ts` (enganche y masa en el LMI, imán, golpe de la
+  bola y derrumbe, almeja, hincado, instantánea a mitad del derribo).
+- **Fase 34** (cargas difíciles; bloque C con total autonomía): niveles 31 "Carga descentrada" (centro de gravedad
+  a un lado y tres puntos de enganche marcados), 32 "Albarán equivocado" (el LMI calcula con el albarán; la tensión
+  dice el peso real), 33 "Depósito con agua" (líquido como péndulo interno), 34 "Tubería por tramos" (tres tramos con
+  juntas; balancín de tres puntos como accesorio) y 35 "Barcaza con oleaje". Pruebas en `levels/hard.test.ts`. Después, el
+  punto 6: ramales del cable con la tecla **8** (`crane/reeving.ts`, pruebas en `crane/reeving.test.ts`).
+- **Fase 35** (trabajos especiales): niveles 36 "Camión volcado" y 37 "Coche en el río" (rescates con tiempo), 38
+  "Montaje de grúa torre" (piezas que se atornillan en su sitio y en orden) y 39 "Trepado de la grúa torre" (jaula
+  con la tecla I). Pruebas en `levels/special.test.ts`. La grúa torre montada queda en pie, pero **no se maneja**
+  después (sería una grúa nueva con sus datos).
+- **Fase 37** (ambiente): nivel 40 "Obra nevada" (nieve, suelo helado que frena mal, palés con hielo que pesan más que su
+  etiqueta), radio de la cabina con música generada (Opciones: casilla y volumen) y modo foto (9). Pruebas en
+  `levels/winter.test.ts`. **Sin profundidad de campo** (era opcional; un pase de postprocesado no compensaba en la
+  gráfica integrada).
+- **Fase 38** (modo historia; la fase pedía aprobar antes el guion y Jesús pidió no esperar): "Grúas del Valle", 14
+  capítulos sobre niveles que ya existen, de la City 25 a la LR 3000, con diálogo antes y después (Seguir / Saltar).
+  Personajes: Marta (la dueña), Ernesto (el capataz), Lucía (la ingeniera) y Pablo (el cliente con prisa). Pruebas en
+  `career/story.test.ts`. **Revisar el guion con Jesús** (`t.story` en `i18n/es.ts`).
+- **Fase 39** (distribución): `npm run zip` (zip de dist/ para itch.io, sin dependencias; la acción lo deja como
+  artefacto `grua-itch` en cada push a main), capturas para la página (`scripts/capturas.mjs`, `docs/capturas/`),
+  galería de obras de la comunidad (`?galeria=1`, `src/share/gallery.ts`) y `docs/DISTRIBUCION.md` (itch.io paso a
+  paso, descripción, Tauri y lo que cuesta Steam, y las preguntas de las fases 36, 40 y 41). **Tauri no se instaló**
+  (Rust y herramientas en la laptop, y la firma: decisión de Jesús). Pruebas en `share/gallery.test.ts`.
 
 ### Mapa del código
 - `src/crane/cranes.ts`: `CRANES` (las 11 grúas; el literal se copió tal cual de la referencia y una prueba lo compara),
@@ -533,6 +562,35 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   `loadSettings(…, mobile)` en `settings.ts`, clase `touch-on` en `#hud`. `public/` (manifiesto, `icon.svg`,
   `icon-192/512.png`), `offline.ts` en la raíz (plugin de Vite: escribe `dist/sw.js` al compilar) con el código en
   `src/ui/swSource.ts`; `main.ts` lo registra en producción. Textos en `t.touch`.
+- Fase 33: `physics/tools.ts` (sin DOM: `ToolKind`, `TOOLS` con masas y medidas, `isTool`, `ToolState` en
+  `Physics.tool` (encendido, lo recogido con juntas fijas, material de la almeja), `Works` en `Physics.works` (una por
+  mundo: juntas del muro y su rotura, material, caja del camión, sitios de pilotes; `wallBlocks`, `pileSurface`,
+  `MOUND_H`), `stepMagnet`, `grabOne`, `under`), `Physics.toggleTool`/`stepTool`/`settlePile`, grupos `G_GROUND`/
+  `PILE_SINK_GROUPS`, `CrewState.tool` y `PhysSnap.works` (opcionales), acción `tool` (I) y `Cmd` `'tool'`,
+  `levels/toolLevels.ts` (`TOOL_LEVELS` = 27–30 al final de `ALL_LEVELS`, `toolCrate`), `Level.wall`/`safety`/
+  `material`/`dump`/`digTarget`/`spillMax`/`pileSpots`, `LevelZone.loose`, `zoneLoad` en `setup.ts`, `toolGoals` en
+  `rules.ts`, en `rigging.ts` el muro instanciado, el montón y la carga del camión. Textos en `t.tools`.
+- Fase 34: `physics/hard.ts` (sin three.js: `SloshDef`/`SloshState`/`sloshStep`/`sloshOffset`/`sloshOmega`,
+  `SPILL_AT`, `BargeDef`/`bargePose`, `linkPipe`/`bendAngle`/`PIPE_K`, `boxMass`, `nearestPick`, `PICK_LEN`,
+  `spreaderDrops`), en `Works` (`tools.ts`) `slosh`/`spills`/`barge`/`links`, `addSlosh`, `buildPipe`, `stepHard`
+  (`Works.step(…, t)` con t = `stepNo`·dt), `ToolState.hang` y accesorio `spreader`. `Load.cog`/`picks`/`declared`/
+  `group`/`dry`, `LoadExtra`, `Physics.groupExtra()`, carga `kind: 'barge'` (cinemática). `Level.hard`/`barge`,
+  `LevelCrate.cog`/`picks`/`declared`/`liquid`/`group`, `game/hardRules.ts` (`hardRules`, `maxBend`, umbrales),
+  `Run.cogT`/`cogW`/`ovT`/`ovW`/`spl`/`bendT`, `levels/hardLevels.ts` (`HARD_LEVELS` = 31–35 al final de
+  `ALL_LEVELS`). En `rigging.ts`: argollas de los puntos, cables del balancín, barcaza sin etiqueta. Textos en `t.hard`.
+- Fase 35: `levels/specialLevels.ts` (`SPECIAL_LEVELS` = 36–39), `game/climb.ts` (`boltStep`, `isBolted`,
+  `climbAction`), `submerged`/`waterStep`/`CLIMB_V`/`SLIDE_T` en `hard.ts`, `Works.water`/`climb` (con `slide`),
+  `Level.bolt`/`climb`, `LevelCrate.seq`/`fixed`/`top`/`rail`/`y`, `stand: 'z'` (con signo: las ruedas abajo),
+  `SoftZone.y` (superficie del agua), evento `land` con `kind`, textos en `t.climb`.
+- Fase 37: `levels/winterLevels.ts` (`WINTER_LEVELS` = 40), `Level.snow`/`ice`, `DriveCtx.grip` y `gripK` en
+  `drive.ts`, `Snow` en `particles.ts` (`Effects.setSnow`), `ui/radio.ts` (`radioSong` sin Web Audio, `RadioPlayer`),
+  `Sound.radio(on, vol, cabina)`, `Settings.radio`/`radioVol`, `ui/photo.ts` (`PhotoMode`, `photoName`;
+  `Presenter.photo`, `onPhotoPause` lo pone la app: pausa `foto` del bucle y de las teclas), `CameraRig.photo`,
+  acción `photo` (9; `Input.onPhoto`/`onPhotoShot`, valen con el bloqueo `foto`), textos en `t.photo`.
+- Fase 38: `career/story.ts` (`CHAPTERS`: nivel por su nombre y grúa; `loadStory`/`markStory`, clave
+  `gruas-historia`; `chapterOpen`), `career/storyUi.ts` (`storyJob` en `jobSources` con `?capitulo=k`, `Job.kind`
+  'historia' y `Job.chapter`; `storyMenu` en el menú detrás de la escuela; `dialogue`), `Presenter.storyEnd`, textos y
+  guion en `t.story` (los dos idiomas). En la historia no hacen falta licencias (`LevelUi.lic`).
 - `src/ui/input.ts`, `hud.ts`: teclas, HUD y cartel de vuelco. En desarrollo, `window.__gruas` (S, C, phys, ctx, dyn, pose,
   cut…, de la grúa que se maneja; `units`, todas) y `__gruas.advance(s)`, que avanza la simulación sin `requestAnimationFrame` (el panel oculto del navegador no
   dibuja cuadros; así se puede probar desde la consola).
@@ -1192,6 +1250,71 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   caché (las páginas, con cualquier consulta, son `index.html`; `ignoreVary` porque los módulos llevan `Origin`).
   Una versión nueva se instala en la visita siguiente y se ve al recargar. Playwright bloquea el service worker
   salvo en la prueba sin red. Iconos hechos por el juego (grúa sobre ruedas), pasados a PNG con Playwright.
+- **Accesorios (fase 33)**, decisiones y datos del juego (la fase pedía preguntar masas y medidas; Jesús pidió no
+  esperar): bola 3 t (Ø 1,2 m, esfera en la física), almeja 2,4 t con 4 t por cucharada, imán 1,8 t que levanta 5 t,
+  pinza 1,2 t (8 t), vibrohincador 3,5 t (12 t). Un accesorio es una **carga** (kind = su tipo): se engancha con
+  Espacio con una eslinga corta de 0,3 m y se suelta apoyado, así cambiarlos es dejar uno en el suelo y enganchar otro.
+  Lo recogido va con **juntas fijas** al accesorio (en la posición del momento); su masa y la del material suman en
+  el LMI (`loadOnHook`) y en la tensión medida. El imán recoge mientras está encendido lo que tenga debajo a ≤ 0,5 m;
+  la pinza y el vibrohincador, al cerrar. **Muro**: bloques unidos con juntas fijas a sus vecinos y la fila de abajo
+  al suelo, con 2 cm de holgura de lado (tocándose, el rozamiento con los vecinos todavía unidos frenaba los bloques
+  sueltos y la bola rebotaba); antes de cada paso, la bola a más de 1,2 m/s que va a tocar un bloque rompe las juntas
+  de los bloques a ≤ 1,3 m y los empuja con el 60 % de su velocidad (con el contacto solo rebotaba); lo que se queda sin
+  camino de juntas al suelo se suelta entero. Gana con todos los bloques por debajo de 1,5 m; un bloque fuera de la
+  zona vallada, falla. **Almeja**: material como volumen (montón cónico que baja con la raíz de lo que queda, sin
+  esferas: no cuesta nada); cerrar dentro del montón (fondo a ≤ 0,6 m de su superficie) la llena; abrir sobre la caja
+  del camión carga, sobre el montón lo devuelve, en otro sitio lo derrama (falla con más de 4 t). **Pilotes**: vibrando
+  con la punta en su marca, el pilote deja de chocar con el suelo (grupo propio del suelo), baja como mucho a
+  0,35 m/s y una guía lo endereza un 8 % por paso; al apagar, si está hincado queda fijo (cuerpo `Fixed`). Gana
+  hincado a su profundidad, en su marca y con menos de 3°. La bola no cuenta golpes; las cargas de las zonas
+  "sueltas" (`loose`: contenedor, estante) valen a cualquier altura y giro. La tecla del accesorio es la I (era la
+  única letra libre; la prueba de teclas de Playwright usa el 7).
+- **Cargas difíciles (fase 34)**, datos y límites del juego (la fase no traía medidas): **centro de gravedad**
+  descentrado con `setMassProperties` (inercia de la caja entera); los puntos marcados se enganchan con una cadena
+  de `PICK_LEN` = 1,2 m al punto más cercano al gancho (≤ 0,9 m en planta). Ladeada > 5°, aviso; > 10° colgando más
+  de 4 s, falla. **Albarán**: `declared` es lo que usan el LMI de los cortes, la etiqueta, el plan de izaje y el aviso
+  de enganche; la tensión mide `mass`. LMI dinámico ≥ 100 % colgando: falta (una por izaje) y a los 3 s, falla.
+  **Líquido**: masa aparte (9 de las 12 t de agua) unida al depósito por un resorte con su posición y velocidad
+  (ω del primer modo de oleaje, ζ = 0,04, pared a 0,15·largo); el cuerpo de Rapier lleva el resto (`Load.dry`, que
+  usan los amortiguadores del cable y las cuerdas guía) y recibe el peso y la reacción del líquido en el punto donde
+  está. Se descartó derivar la aceleración del depósito (colgando del cable se realimentaba). **Trampa de Rapier**:
+  `resetForces` no borra los pares, y `addForceAtPoint` suma un par: hay que llamar a `resetTorques` (lo hace
+  `sloshStep`). Rebosa con 0,08 m de desplazamiento (girar a fondo y parar en seco da ~0,12; en fino, ~0,03): cada
+  vez, falta; más de 4, falla. **Tubería**: tramos de 7 m unidos por juntas de revolución alrededor de z con motor de
+  posición (rigidez 90, amortiguamiento 60, ±0,35 rad; colgada de un tramo se dobla ~10°); doblada > 7° más de 1,5 s,
+  falla. El balancín (1,5 t, 15 m) cuelga con un cable cada tramo que tenga bajo sus tres puntos (tecla I); la masa de
+  los tramos que cuelgan de las juntas cuenta en el LMI y la tensión (`groupExtra`). **Barcaza**: carga cinemática
+  (detrás de las cargas del nivel en `phys.loads`) movida con el reloj de la física (sube ±0,35 m, cabecea 0,02 y
+  balancea 0,025 rad, 7 s); empieza nivelada (si no, el primer paso lanzaba los contenedores). Descargar, no cargar
+  (una zona que se mueve con la barcaza no existe).
+- **Ramales del cable (fase 34, punto 6)**: tiro por ramal de hojas técnicas públicas de grúas parecidas, buscado por
+  Claude y aprobado por Jesús (`LINE_PULL`; City 25, AT 500-8 y AT 650-8 estimados; LR 3000 y SK 60 sin cambio).
+  Ramales máximos = los que hacen falta para la capacidad estructural máxima + gancho (AT 60: 14). **Por defecto, los
+  máximos** (`C.falls` sin poner): capacidad y velocidad de siempre, así ningún nivel cambia. Con menos ramales,
+  `structCap` = mín(la de siempre, tiro × ramales) (lo usan los cortes, la tabla de cargas y `ratedCap`) y el
+  cabrestante va máximos/ramales veces más rápido, como mucho ×2,5 (`StepLimits.hoistK`). La tecla 8 baja de dos en
+  dos (…, 4, 2, 1) y vuelve a los máximos; tarda 20 s (`S.rv`/`S.rvF`, la grúa quieta), con el gancho apoyado y sin
+  carga. La masa del gancho no cambia (no se encontró el peso de cada motón). Se dibujan como mucho 8 ramales.
+- **Trabajos especiales (fase 35)**, datos del juego: camión de 8 × 3 × 2,5 m y 12 t tumbado (caja con `y` vertical;
+  de pie = `z` hacia arriba), centro de gravedad 0,35 m hacia las ruedas y dos puntos en el canto de arriba: del canto
+  del techo gira sobre el de las ruedas, sube colgando ~36° y al bajarlo termina sobre las ruedas; del otro canto
+  vuelve a quedar tumbado. Daño = apoyarlo a más de 0,8 m/s (`fragile` con su propio cartel). Coche de 1,4 t en un
+  río con la superficie a 1 m (`SoftZone.y`): sumergido, freno de 2/s por fracción sumergida y se llena hasta 0,8 de
+  su masa en agua (0,6 t/s); fuera escurre a 0,06 t/s; el agua pesa lo que no compensa el empuje y cuenta en el LMI y
+  la tensión (`groupExtra`). Grúa torre: base 4 × 4 × 1,5 m y 10 t sobre un pedestal, tramos de 2 × 2 × 5 m y 3 t,
+  cabeza 4 t, pluma de 24 m y 5 t, contrapluma de 8 m y 3 t, contrapeso de 6 t. **Atornillar**: la pieza en la zona
+  con su nombre (con la tolerancia de `inZone` y zonas 0,4 m más grandes que la pieza), a menos de 0,15 m/s y con
+  las anteriores ya fijas pasa a cuerpo `Fixed` (también colgando del gancho: la pluma y la contrapluma no apoyan en
+  nada). **Trepado**: la parte de arriba es cinemática y sube 5 m a 0,25 m/s; el tramo nuevo, de pie en el carril
+  (una plataforma cinemática al lado de la torre, a la altura del hueco), entra de lado en 4 s y queda fijo; el carril
+  sube al siguiente hueco. El tramo no puede entrar desde arriba (la parte de arriba lo tapa): por eso el carril.
+- **Ambiente (fase 37)**, valores del juego: con hielo (agarre 0,3) acelerar va al 30 % y frenar o soltar al 15 %
+  (frenar la AT 60 desde su máxima pasa de ~4 m a más de 20 m); el hielo solo en los niveles con `ice` (entra en la
+  simulación); la nieve que cae es dibujo (también en la prueba libre). Palés de 2 t con 0,4 t de hielo (`declared`:
+  la regla del peso desconocido vale también). Radio: canciones de 8 compases (bajo, acordes y melodía sobre una
+  progresión, 84–108 pulsos por minuto, mulberry32), una nueva cada vuelta; en la cabina suena entera y fuera más baja
+  y apagada; calla en pausa, con la grúa volcada y con N. Modo foto: solo interfaz (no se graba); la cámara queda en
+  `libre` donde estaba, con desplazamiento; la foto es el lienzo dibujado otra vez sin HUD ni recuadro.
 - **Repeticiones (fase 28)**: son la grabación de la fase 15 desde el principio del turno + la URL de la partida;
   al abrirla se monta la misma partida y se vuelve a simular. Van detrás de `#` (pueden ser largas y no se mandan al
   servidor). Seguir una partida guardada o rebobinar deja el turno sin repetición (`cleanRun`). Mientras se ve no
@@ -1348,8 +1471,26 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   jugadores": 60 fps, peor cuadro 16,8 ms, 232 draw calls (145 con un jugador), ~178.000 triángulos (110.000),
   render CPU 4,5 ms (2,4). El tiempo de GPU del banco no vale con la pantalla dividida (como con el recuadro). Los
   demás casos, iguales que en la fase 27.
+- Fase 33 (`?bench=1`, Chromium sin ventana sobre la Intel, 1920×1080, calidad alta): caso nuevo "Nivel 27 ·
+  demolición" (LR 300 y el muro de 40 bloques con física, una malla instanciada): 60 fps, peor cuadro 16,8 ms,
+  61 draw calls, física 0,46 ms por paso. Mide el muro de pie (el banco gira la superestructura), no el derrumbe. Los
+  demás casos, iguales.
 
 ### Pendientes
+- **Bloque C hecho** (salvo lo que necesita a Jesús), todo en la rama `fase-33` (sobre `fase-32`, que es el PR #38,
+  abierto; **nada del bloque C subido**): 33, 34 (con los ramales), 35, 37, 38 y 39. Faltan sus decisiones o datos:
+  36 (medidas y tablas de cargas de las máquinas nuevas), 40 (gafas VR y medir fps), 41 (servidor de señalización y
+  cuenta), Tauri/Steam (instalar Rust, firma, cuenta de Steamworks) y crear la cuenta y la página de itch.io (guía en
+  `docs/DISTRIBUCION.md`). Revisar con él: guion de la historia, medidas de la grúa torre y valores del juego de las
+  fases 33–37 (ver Decisiones).
+- **Siguiente paso (3.0)**: plan en `FASES-3.md` (aprobado por Jesús como lista de ideas, sin elegir orden): bloque D
+  (42 mando completo, 43 que se vea lo que pasa, 44 partidas completas por guion de los niveles 27–40, 45 motor IV),
+  bloque E (46–50: contenido con lo que ya existe) y bloque F (51–55 grúas nuevas: **piden datos a Jesús antes de
+  modelar**; 56–59 con lo que ya hay). Jesús dejó **el mando para después** (pidió ideas de contenido primero); falta
+  que elija por qué fase empezar (se le propuso la 42 o la 46). Preguntar antes de empezar.
+- **Sin decidir con Jesús**: subir la rama `fase-33` y abrir su PR (el bloque C entero; va sobre `fase-32` = PR #38).
+  Seguir la forma de trabajar de "Acción de GitHub y merges" (merge solo con su permiso).
+- Si el uso de Claude se acerca al límite en una tanda larga, Jesús pidió parar y programar seguir de madrugada (~4:00).
 - Rapier: si una versión nueva da las fuerzas de las juntas, cambiar la tensión medida por la real (comparando antes).
 - Posible mejora de carga: el `.wasm` empieza a bajar cuando ya llegó `app.js` (no se puede precargar desde
   `index.html` porque su nombre lleva hash).
@@ -1428,6 +1569,21 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
 - Fase 27: el aerogenerador no lo terminó ningún guion (solo la victoria con las piezas puestas a mano y el plan de
   izaje); los guiones del 25 y el 26 tardan bastante más que el par (el operador de guion obedece señales con
   movimientos finos). Jesús no ha revisado los pesos, el límite de viento ni la luz en la laptop.
+- Fase 33: los niveles 27–30 no los terminó ningún guion (las pruebas manejan cada accesorio por separado, a veces
+  teletransportando piezas); falta comprobar que se pueden jugar enteros y su dificultad. La almeja no se dibuja
+  abierta o cerrada (solo el aviso); el imán no se ve encendido. Los mandos del mando (gamepad) no tienen la tecla de
+  accesorio (en táctil está en "Más"). El banco mide el muro de pie, no el derrumbe.
+- Fase 38: el guion lo escribió el juego (falta que Jesús lo apruebe); los capítulos son niveles que ya existían (sin
+  misiones nuevas propias de la historia); la cabecera de los trabajos dice "viento … par" en español también en inglés
+  (`jobHead`, de antes).
+- Fase 37: la radio y la nieve no se han oído ni visto en la laptop; el nivel 40 no lo terminó ningún guion (la
+  prueba mide el frenado y el plan desde los dos lados). Los copos son pequeños (1–6 px).
+- Fase 35: los guiones de las pruebas enderezan el camión y hacen el trepado y el montaje (este, poniendo las piezas
+  en su sitio a mano); nadie los jugó con los mandos. Las piezas de la grúa torre son cajas (sin celosía). Los
+  rescates tienen tiempo límite (8 y 6 min). Revisar con Jesús las medidas de la grúa torre.
+- Fase 34: ningún guion terminó los niveles 31–35 enteros (las pruebas manejan cada carga por separado); falta
+  comprobar su dificultad a mano. El depósito no dibuja el agua moviéndose (solo empuja y avisa al rebosar); los
+  cables del balancín se dibujan rectos con el último paso. Al reponer cargas con X, la barcaza salta a su sitio.
 - Fase 32: no se probó en un celular de verdad (solo Chromium con el celular emulado); falta ver el rendimiento en
   un móvil y si la instalación como app funciona en Android e iOS desde GitHub Pages. El nivel 1 no se terminó con
   los mandos táctiles (la prueba mueve la palanca y baja el gancho).

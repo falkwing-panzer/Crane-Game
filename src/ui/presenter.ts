@@ -1,3 +1,8 @@
+import { showGallery } from '../share/gallery';
+import { chapterUrl, dialogue } from '../career/storyUi';
+import { CHAPTERS, markStory } from '../career/story';
+import { PhotoMode } from './photo';
+import { canReeve, fallsOf, ropeCap } from '../crane/reeving';
 import { Daylight } from '../render/daylight';
 import * as THREE from 'three';
 import { CRANES, isCrawler, type CraneSpec } from '../crane/cranes';
@@ -92,6 +97,9 @@ export class Presenter {
   private rumble = new Rumble();
   readonly opts: OptionsPanel;
   private inCab = false;
+  /** Fase 37: modo foto (tecla 9); la app pone `onPhotoPause` (pausa de la simulación y de las teclas) */
+  readonly photo: PhotoMode;
+  onPhotoPause: (on: boolean) => void = () => {};
   private maxRing: { key: string; at: number; pts: { slew: number; R: number | null }[] | null } = { key: '', at: -Infinity, pts: null };
   /** Lo grabado para la repetición (lo pone bindCommands: `GameStep.replay.take`) */
   takeReplay: () => import('../game/interp').Frame[] = () => [];
@@ -126,7 +134,7 @@ export class Presenter {
    * root = contenedor de esta partida dentro de #hud (se quita entero al desmontarla); sound = el de la app (uno solo);
    * go(url) = ir a otro nivel o grúa sin recargar (fase 14).
    */
-  constructor(private ctx: SceneCtx, private ses: Session, settings: Settings, root: HTMLElement, sound: Sound, input: Input, go: (url: string) => void) {
+  constructor(private ctx: SceneCtx, private ses: Session, settings: Settings, private root: HTMLElement, sound: Sound, input: Input, go: (url: string) => void) {
     const { units, L, def, multi, bus } = ses;
     const act = ses.act;
     const specs = units.map((u) => u.T);
@@ -139,6 +147,9 @@ export class Presenter {
     sceneFog(ctx, site ? { w: site[0], d: site[1] } : null, camSize(specs));
     this.lod = new DetailLod(units.map((u) => u.crane.root), settings.calidad === 'bajo' ? LOD_DIST / 2 : LOD_DIST);
     this.fx = settings.calidad === 'bajo' ? null : new Effects(ctx.scene);
+    this.photo = new PhotoMode(root, { ctx, cam: this.cam, pause: (on) => this.onPhotoPause(on) });
+    // fase 37: nieve del nivel
+    if (ses.site?.snow) this.fx?.setSnow(true);
     this.decor = new DecorView(ctx.scene, ses.decor, ses.site?.wind[2] ?? 0, settings.calidad === 'bajo', ses.terrain.hills);
     // cuadrícula de 5 m solo en la prueba libre (fase 17)
     const grid = ctx.scene.getObjectByName('cuadricula');
@@ -233,10 +244,18 @@ export class Presenter {
       hud.left.insertAdjacentHTML('beforeend', `<label class="panel pick prefs"><input type="checkbox" id="rain"> ${t.hud.rain}</label>`);
       const rain = root.querySelector('#rain') as HTMLInputElement;
       rain.addEventListener('change', () => { this.setRain(rain.checked); rain.blur(); });
+      // fase 37: nieve (solo dibujo en la prueba libre; el hielo es de los niveles)
+      hud.left.insertAdjacentHTML('beforeend', `<label class="panel pick prefs"><input type="checkbox" id="snow"> ${t.hud.snow}</label>`);
+      const snow = root.querySelector('#snow') as HTMLInputElement;
+      snow.addEventListener('change', () => { this.fx?.setSnow(snow.checked); snow.blur(); });
     }
     lui.job = def.job;
     lui.unlockAll = settings.desbloquear;
+    // fase 38: capítulo de la historia: el diálogo de antes, encima de la ficha
+    const ch = def.job?.kind === 'historia' ? def.job.chapter! : -1;
+    if (ch >= 0 && !def.replay) dialogue(root, t.story.chapters[ch].intro);
     if (def.career) showCareer(lui, go);
+    else if (def.gallery) showGallery(lui);
     else if (def.editor) showEditor(lui, go, def.editor);
     else if (def.showMenu) lui.menu();
     else if (L && !lui.open_(L)) {
@@ -283,6 +302,7 @@ export class Presenter {
         } else {
           lui.won(def.li, ses.act.T.name, ses.run, !!e.record, e.smooth, !!e.smoothBest);
           this.showContract(this.contract(e));
+          this.storyEnd();
           this.licensed(null); // el nivel 13 puede completar la de tándem
         }
       }),
@@ -357,6 +377,17 @@ export class Presenter {
       ok: !e.fail, stars: e.stars ?? 0, medal: e.smooth?.medal ?? null, bumps: run.bumps, hard: run.hard, prox: run.prox,
       excl: run.excl, skips: run.skips, late: run.late, tipped: ses.units.some((u) => ses.tipped(u)),
     });
+  }
+
+  /** Fase 38: capítulo de la historia terminado: lo marca, el diálogo de después y el botón del siguiente */
+  private storyEnd() {
+    const job = this.ses.def.job;
+    if (job?.kind !== 'historia' || job.chapter === undefined || this.ses.replaying) return;
+    const k = job.chapter, last = k + 1 >= CHAPTERS.length;
+    markStory(k);
+    const row = this.lui.card.querySelector('.row');
+    row?.insertAdjacentHTML('beforeend', last ? `<span class="dim">${t.story.finale}</span>` : `<a class="btn primary" href="${chapterUrl(k + 1)}">${t.story.nextChapter}</a>`);
+    dialogue(this.root, t.story.chapters[k].outro);
   }
 
   /** Cuentas del contrato en el cartel: sustituyen a sus botones (la oferta ya no existe) */
@@ -547,6 +578,7 @@ export class Presenter {
     units.forEach((u, i) => {
       const fu = f.units[i];
       u.crane.update(fu.S, fu.pose, u.C.slR);
+      u.rig.falls = u.C.falls;
       u.rig.update(u.crane.lateral(_lat), fu, f.loads, dt);
     });
     const fa = f.units[units.indexOf(act)];
@@ -578,7 +610,7 @@ export class Presenter {
     }
     if (split) this.coopRadio(f);
     // recuadro de la cámara del gancho (no en la vista del gancho: sería la misma imagen; no en la pantalla dividida)
-    if (this.pip.on && !split && (this.cam.mode !== 'gancho' || rp)) {
+    if (this.pip.on && !split && !this.photo.active && (this.cam.mode !== 'gancho' || rp)) {
       const info = ctx.renderer.info.render, c0 = info.calls, t0 = info.triangles;
       const add = this.pip.render(ctx.renderer, ctx.scene, this.anchor(act, fa));
       info.calls = c0 + add.calls;
@@ -604,6 +636,8 @@ export class Presenter {
       winch: apply(fa.pose, { x: act.T.piv, y: act.T.pivH, z: 0 }),
       other: other ? apply(other.pose, { x: 0, y: 1.5, z: 0 }) : null,
     });
+    // fase 37: radio de la cabina
+    this.sound.radio(this.settings.radio && ses.running && !ses.tipped() && !paused && !rp, this.settings.radioVol, this.inCab);
     const t2 = performance.now();
 
     const { T, S, C, phys } = act;
@@ -652,6 +686,7 @@ export class Presenter {
       jib: T.jibDef ? { text: jibPhase(S.jg), p: S.jg, deg: ((S.ang - S.jibRel) * 180) / Math.PI, len: T.jibDef.len } : null,
       tower: T.tower ? { text: towerPhase(S.er, S.erT), p: S.er } : null,
       side: share !== null ? { deg: (act.sideAng * 180) / Math.PI, max: 6 } : null,
+      falls: canReeve(T) ? { n: fallsOf(T, C.falls), cap: Math.min(T.structMax + T.hookM, ropeCap(T, fallsOf(T, C.falls))), rv: S.rv ?? 0, to: S.rvF ?? 0 } : null,
     });
     this.chart.update({ T, S, C, md, mHook: T.hookM + ses.loadOnHook(act) });
     const o = multi ? units.find((u) => u !== act)! : null;
@@ -712,6 +747,7 @@ export class Presenter {
     this.cabScreen.dispose();
     this.aids.dispose();
     this.pip.dispose();
+    this.photo.dispose();
     this.toast.dispose();
     this.safety.dispose();
     if (this.split) SplitView.restore(this.ctx.renderer, this.ctx.camera);

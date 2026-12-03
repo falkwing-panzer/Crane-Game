@@ -45,7 +45,7 @@ export interface GameEvents {
   /** Mensaje para el jugador (s = segundos; once = no reiniciarlo si ya se muestra) */
   say: { text: string; s?: number; once?: boolean; unit?: number };
   /** La carga enganchada empieza a tocar algo bajando (v = velocidad de bajada, m/s) */
-  land: { unit: number; v: number; fragile?: number };
+  land: { unit: number; v: number; fragile?: number; kind?: string };
   /** La carga enganchada toca algo de costado (v = velocidad horizontal, m/s) */
   strike: { unit: number; v: number };
   /** Golpe que cuenta en un nivel (chasis, plumín, torre): las reglas deciden si se cuenta */

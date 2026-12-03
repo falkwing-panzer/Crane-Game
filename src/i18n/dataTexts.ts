@@ -32,7 +32,7 @@ export function dataTexts(): string[] {
   }
   for (const c of Object.values(CRANES)) { out.add(c.size); out.add(c.note); }
   for (const n of GEN_NAMES) out.add(n);
-  for (const s of ['Reto diario', 'Contrato', 'Obra', 'CONT', 'PALÉ', 'VIGA', 'BLOQUE', 'EQUIPO', 'ZONA', 'Caja']) out.add(s);
+  for (const s of ['Reto diario', 'Contrato', 'Obra', 'CONT', 'PALÉ', 'VIGA', 'BLOQUE', 'EQUIPO', 'ZONA', 'Caja', 'MURO']) out.add(s);
   levelTexts(blankLevel(), out);
   out.add('Obra sin nombre');
   out.add(TEST_HEAVY.label);

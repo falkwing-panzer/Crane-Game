@@ -1,9 +1,11 @@
 import { nloc, dtext } from '../i18n';
 import * as THREE from 'three';
+import { pileSurface } from '../physics/tools';
 import { lit, type LitMat } from './models/materials';
 import type { CraneSpec } from '../crane/cranes';
 import { HOOK_HALF_H, type Load, type Physics } from '../physics/world';
 import { hookFalls, hookScale } from './models/layout';
+import { DRAW_FALLS_MAX } from '../crane/reeving';
 import { apply, rotate, type Quat } from '../crane/pose';
 import { tieLug } from '../crane/tiedown';
 import type { BodyT, UnitFrame } from '../game/interp';
@@ -42,16 +44,27 @@ const _up = new THREE.Vector3(0, 1, 0);
 export class Rigging {
   private hook = new THREE.Group();
   /** Ramales del cable entre la cabeza y el bloque del gancho */
-  private falls: THREE.InstancedMesh;
+  private fallMesh: THREE.InstancedMesh;
   private nFalls: number;
+  /** Fase 34: ramales que lleva la grúa (sin poner = los de siempre, `hookFalls`); se dibujan como mucho DRAW_FALLS_MAX */
+  falls: number | undefined = undefined;
+  private ropesMax: number;
   /** Cada ramal del cable, simulado como cadena de puntos cuando está flojo (fase 15 C) */
   private ropes: RopeSim[];
   private hb: number;
   private loadMeshes = new Map<Load, THREE.Mesh>();
+  /** Fase 33: muro (instanciado), montón de material y carga del camión */
+  private debris: { loads: Load[]; mesh: THREE.InstancedMesh } | null = null;
+  private mound: THREE.Mesh | null = null;
+  private truckLoad: THREE.Mesh | null = null;
   private sling: THREE.LineSegments;
   private slingPos: Float32Array;
   /** Balancín de las cargas largas (fase 26) */
   private beam: THREE.Mesh;
+  /** Fase 34: argollas de los puntos de enganche marcados y cables del balancín de la tubería */
+  private picks: { mesh: THREE.InstancedMesh; at: { l: Load; x: number; z: number }[] } | null = null;
+  private drops: THREE.LineSegments;
+  private dropPos = new Float32Array(3 * 2 * 3);
 
   /** drawLoads: dibujar las cargas (en el tándem las dibuja solo el aparejo de la primera grúa) */
   constructor(scene: THREE.Scene, private phys: Physics, private T: CraneSpec, drawLoads = true) {
@@ -60,7 +73,8 @@ export class Rigging {
     const dark = lit({ color: '#2a2e33' });
     const hb = (this.hb = hookScale(T));
     this.nFalls = hookFalls(T);
-    this.ropes = Array.from({ length: this.nFalls }, () => new RopeSim(FALL_SEG));
+    this.ropesMax = Math.max(this.nFalls, DRAW_FALLS_MAX);
+    this.ropes = Array.from({ length: this.ropesMax }, () => new RopeSim(FALL_SEG));
 
     // Gancho: bloque de poleas (de −0,05 a +0,5, como el cuerpo de Rapier) + vástago + gancho. Origen = centro del cuerpo.
     const parts: [THREE.Material, THREE.BufferGeometry, number, number, number, number, number, number][] = [
@@ -94,18 +108,44 @@ export class Rigging {
     scene.add(this.hook);
 
     // fase 15: cada ramal en FALL_SEG tramos, para dibujarlo en catenaria cuando el cable está flojo
-    this.falls = new THREE.InstancedMesh(cyl, lit({ color: '#2a2c2e' }), this.nFalls * FALL_SEG);
-    this.falls.castShadow = true;
-    this.falls.frustumCulled = false;
-    scene.add(this.falls);
+    this.fallMesh = new THREE.InstancedMesh(cyl, lit({ color: '#2a2c2e' }), this.ropesMax * FALL_SEG);
+    this.fallMesh.castShadow = true;
+    this.fallMesh.frustumCulled = false;
+    scene.add(this.fallMesh);
 
     // un material por masa (la etiqueta de la textura dice las toneladas); las piezas pesadas, en acero
     // cargas de los niveles: su color y su etiqueta (CT de la referencia)
     const mats = new Map<string, LitMat>();
+    // fase 33: los bloques del muro, en una sola malla instanciada (sin etiqueta)
+    const debris = drawLoads ? phys.loads.filter((l) => l.kind === 'debris') : [];
+    if (debris.length) {
+      this.debris = { loads: debris, mesh: new THREE.InstancedMesh(box, lit({ color: debris[0].color ?? '#9b8f7e' }), debris.length) };
+      this.debris.mesh.castShadow = this.debris.mesh.receiveShadow = true;
+      // cada bloque con un tono algo distinto (se ven las juntas)
+      const col = new THREE.Color();
+      debris.forEach((_, i) => this.debris!.mesh.setColorAt(i, col.setScalar(0.82 + 0.18 * (((i * 7919) % 13) / 12))));
+      this.debris.mesh.frustumCulled = false;
+      scene.add(this.debris.mesh);
+    }
+    // fase 33: montón de material (cono que baja al sacar) y carga del camión
+    const w = phys.works;
+    if (drawLoads && w.material) {
+      this.mound = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 24, 1, true), lit({ color: '#7a6248' }));
+      this.mound.receiveShadow = true;
+      scene.add(this.mound);
+    }
+    if (drawLoads && w.dump) {
+      this.truckLoad = new THREE.Mesh(box, lit({ color: '#7a6248' }));
+      this.truckLoad.castShadow = true;
+      scene.add(this.truckLoad);
+    }
     for (const l of drawLoads ? phys.loads : []) {
+      if (l.kind === 'debris') continue;
       const key = l.color ? `${l.color}|${l.label}` : String(l.mass);
       let mt = mats.get(key);
-      if (!mt) mats.set(key, (mt = lit({ map: l.color ? labelTexture(l.label, l.mass, l.color) : crateTexture(l.mass) })));
+      // fase 34: la barcaza sin etiqueta; en las cargas, el peso del albarán (el de verdad lo dice la tensión)
+      if (!mt) mats.set(key, (mt = l.kind === 'barge' ? lit({ color: l.color ?? '#3d4a52' })
+        : lit({ map: l.color ? labelTexture(l.label, l.declared ?? l.mass, l.color) : crateTexture(l.mass) })));
       const m = new THREE.Mesh(loadGeo(l.kind), mt);
       m.scale.set(l.half.x * 2, l.half.y * 2, l.half.z * 2);
       m.castShadow = m.receiveShadow = true;
@@ -115,6 +155,21 @@ export class Rigging {
       scene.add(m);
       this.loadMeshes.set(l, m);
     }
+
+    // fase 34: argollas amarillas en los puntos de enganche (una malla instanciada)
+    const at = (drawLoads ? phys.loads : []).flatMap((l) => (l.picks ?? []).map((p) => ({ l, x: p.x, z: p.z })));
+    if (at.length) {
+      const g = new THREE.TorusGeometry(0.16, 0.045, 6, 12).rotateX(Math.PI / 2);
+      this.picks = { mesh: new THREE.InstancedMesh(g, lit({ color: '#f2c12e' }), at.length), at };
+      this.picks.mesh.frustumCulled = false;
+      scene.add(this.picks.mesh);
+    }
+    const dg = new THREE.BufferGeometry();
+    dg.setAttribute('position', new THREE.BufferAttribute(this.dropPos, 3));
+    this.drops = new THREE.LineSegments(dg, new THREE.LineBasicMaterial({ color: '#1a1a1a' }));
+    this.drops.frustumCulled = false;
+    this.drops.visible = false;
+    scene.add(this.drops);
 
     // hasta MAX_LEGS ramales de SLING_SEG tramos (dos vértices por tramo)
     this.slingPos = new Float32Array(MAX_LEGS * SLING_SEG * 2 * 3);
@@ -143,14 +198,16 @@ export class Rigging {
     const h = f.head, top = pt(hk, 0, HOOK_HALF_H, 0);
     _lat.copy(lat);
     _hx.set(1, 0, 0).applyQuaternion(this.hook.quaternion);
-    const n = this.nFalls;
+    const n = this.falls === undefined ? this.nFalls : Math.min(this.falls, DRAW_FALLS_MAX);
+    this.fallMesh.count = n * FALL_SEG;
     // cable flojo: solo con el gancho o su carga apoyados (colgando, el gancho va unos cm por detrás del cabrestante al
     // bajar y eso no es cable flojo). Lo que sobra cae por su peso (RopeSim) y se amontona donde está apoyado el gancho
     // (no baja de su fondo ni del suelo). Amarrado o tenso, recto.
     const slack = p.hookSupported() ? f.S.cable - Math.hypot(top.x - h.x, top.y - h.y, top.z - h.z) : 0;
     const floor = Math.max(0.03, top.y - 2 * HOOK_HALF_H);
     for (let i = 0; i < n; i++) {
-      const o = (i - (n - 1) / 2);
+      // con muchos ramales se juntan para caber en el motón (4 ramales: como siempre)
+      const o = (i - (n - 1) / 2) * (n > 4 ? 3 / (n - 1) : 1);
       _a.set(h.x, h.y, h.z).addScaledVector(_lat, o * 0.13);
       _b.set(top.x, top.y, top.z).addScaledVector(_hx, o * 0.3 * this.hb);
       const len = _a.distanceTo(_b) + (slack > SLACK_MIN ? slack : 0);
@@ -162,16 +219,60 @@ export class Rigging {
         if (len > 1e-6) _q.setFromUnitVectors(_up, _d.normalize());
         // un poco más largo que el tramo: sin huecos en los quiebres de la curva
         _m4.compose(_a.addScaledVector(_d, len / 2), _q, _s.set(0.025, len + 0.02, 0.025));
-        this.falls.setMatrixAt(i * FALL_SEG + k, _m4);
+        this.fallMesh.setMatrixAt(i * FALL_SEG + k, _m4);
       }
     }
-    this.falls.instanceMatrix.needsUpdate = true;
+    this.fallMesh.instanceMatrix.needsUpdate = true;
 
     const lb = (l: Load) => loads[p.loads.indexOf(l)];
     for (const [l, m] of this.loadMeshes) {
       const b = lb(l), lt = b.t, lr = b.q;
       m.position.set(lt.x, lt.y, lt.z);
       m.quaternion.set(lr.x, lr.y, lr.z, lr.w);
+    }
+    if (this.debris) {
+      const d = this.debris;
+      d.loads.forEach((l, i) => {
+        const b = lb(l);
+        _m4.compose(_p.set(b.t.x, b.t.y, b.t.z), _q.set(b.q.x, b.q.y, b.q.z, b.q.w), _s.set(l.half.x * 2, l.half.y * 2, l.half.z * 2));
+        d.mesh.setMatrixAt(i, _m4);
+      });
+      d.mesh.instanceMatrix.needsUpdate = true;
+    }
+    if (this.picks) {
+      const pk = this.picks;
+      pk.at.forEach((a, i) => {
+        const b = lb(a.l), c = pt(b, a.x, a.l.half.y + 0.12, a.z);
+        _m4.compose(_p.set(c.x, c.y, c.z), _q.set(b.q.x, b.q.y, b.q.z, b.q.w), _s.set(1, 1, 1));
+        pk.mesh.setMatrixAt(i, _m4);
+      });
+      pk.mesh.instanceMatrix.needsUpdate = true;
+    }
+    // fase 34: cables del balancín a los tramos de la tubería (posiciones del último paso)
+    const sp = p.attached?.kind === 'spreader' ? p.tool.grabbed : [];
+    this.drops.visible = sp.length > 0;
+    if (sp.length) {
+      const P = this.dropPos;
+      sp.slice(0, 3).forEach((g, i) => {
+        const a = g.joint.anchor1(), b = g.joint.anchor2();
+        const pa = p.bodyPoint(p.attached!.body, a.x, a.y, a.z), pb = p.bodyPoint(g.load.body, b.x, b.y, b.z);
+        P.set([pa.x, pa.y, pa.z, pb.x, pb.y, pb.z], i * 6);
+      });
+      this.drops.geometry.setDrawRange(0, Math.min(3, sp.length) * 2);
+      (this.drops.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    }
+    const w = p.works;
+    if (this.mound && w.material) {
+      const h = pileSurface(w), r = w.material.r * Math.max(0.15, Math.sqrt(Math.max(0, w.left) / w.material.t));
+      this.mound.visible = h > 0.05;
+      this.mound.scale.set(r, h, r);
+      this.mound.position.set(w.material.x, h / 2, w.material.z);
+    }
+    if (this.truckLoad && w.dump) {
+      const k = Math.min(1, w.dumped / Math.max(1, w.dumpCap));
+      this.truckLoad.visible = k > 0.01;
+      this.truckLoad.scale.set(w.dump.w * 0.9, 1.2 * k, w.dump.d * 0.85);
+      this.truckLoad.position.set(w.dump.x, w.dump.y + 0.6 * k, w.dump.z);
     }
 
     // Eslinga: los ramales de la física (fase 26); con orejetas (tándem), 4 ramales dibujados hasta el punto
@@ -253,6 +354,20 @@ export class Rigging {
 const LOAD_GEO: Record<string, () => THREE.BufferGeometry> = {
   wtower: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 24),
   hub: () => new THREE.SphereGeometry(0.5, 16, 10),
+  // fase 33: accesorios y piezas (solo dibujo; la bola sí es una esfera en la física)
+  ball: () => new THREE.SphereGeometry(0.5, 20, 14),
+  magnet: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 28),
+  pile: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 16),
+  pipe: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 16).rotateZ(Math.PI / 2),
+  // fase 34: tramos de tubería y depósito, cilindros tumbados a lo largo de x
+  pipeseg: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 16).rotateZ(Math.PI / 2),
+  liquid: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 24).rotateZ(Math.PI / 2),
+  clam: () => {
+    // dos valvas redondeadas: media esfera aplastada
+    const g = new THREE.SphereGeometry(0.5, 18, 10, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.65);
+    g.translate(0, 0.18, 0);
+    return g;
+  },
   blade: () => {
     const g = new THREE.BoxGeometry(1, 1, 1, 10, 1, 1), p = g.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
@@ -276,6 +391,7 @@ function loadGeo(kind?: string) {
 
 /** Profundidad para las sombras, sin texturas (las cargas son opacas: la etiqueta no cambia la sombra) */
 const PLAIN_DEPTH = new THREE.MeshDepthMaterial();
+const _p = new THREE.Vector3();
 
 /** Carga de un nivel: su color, con la etiqueta y las toneladas */
 function labelTexture(label: string, mass: number, color: string) {

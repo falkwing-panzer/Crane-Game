@@ -293,3 +293,18 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; font: 600 12p
 /* con mandos táctiles sobra la línea de teclas y el HUD se achica en pantallas pequeñas */
 .touch-on .keys { display: none; }
 @media (max-width: 900px), (max-height: 500px) { #hud.touch-on .panel, #hud.touch-on .msg { zoom: calc(var(--hud-scale, 1) * 0.78); } }
+
+/* fase 37: modo foto (sin HUD; solo la barra de abajo) */
+.session.photo > :not(.photo-bar) { display: none !important; }
+.photo-bar { pointer-events: auto; position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 10px;
+  align-items: center; padding: 8px 14px; background: rgba(22, 26, 31, 0.8); border-radius: 8px; }
+.photo-bar[hidden] { display: none; }
+.photo-bar span { color: #d5dbe1; font-size: 13px; }
+
+/* fase 38: diálogo de la historia */
+.overlay.dialogue { z-index: 6; align-items: flex-end; background: rgba(12, 15, 19, 0.35); }
+.lcard.talk { width: min(640px, 100%); margin: 0 0 40px; }
+.lcard.talk .who { color: #f0bb27; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; font-size: 13px; }
+.lcard.talk p { font-size: 16px; margin: 6px 0 12px; }
+.levels.story .lvl.done { border-color: #4cc38a; }
+.levels.story .lvl.done small:last-child { color: #7ee0ad; }

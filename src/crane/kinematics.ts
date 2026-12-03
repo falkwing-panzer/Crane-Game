@@ -58,6 +58,8 @@ export interface CraneState {
   jibRel: number;
   /** Grúa torre (SK 60): avance del montaje 0 (plegada) … 1 (montada) y objetivo (er / erT de la referencia) */
   er: number;
+  /** Fase 34: segundos que faltan para terminar de cambiar los ramales (0 = no se cambian) y ramales nuevos */
+  rv?: number; rvF?: number;
   erT: 0 | 1;
 }
 
@@ -81,6 +83,8 @@ export interface StepLimits {
   lmi: (S: CraneState) => number;
   /** LMI al empezar el paso: se permite cualquier movimiento que no lo haga subir por encima de 1 */
   L0: number;
+  /** Fase 34: velocidad del cabrestante respecto de la de siempre (menos ramales, más rápido) */
+  hoistK?: number;
   /** No dejar subir la carga (la carga enganchada supera la capacidad aquí) */
   noHoistUp: boolean;
   /** Grúa inclinada (phi > 0): solo se permiten movimientos que la recuperan */
@@ -204,7 +208,7 @@ export function stepCrane(T: CraneSpec, S: CraneState, inp: CraneInput, dt: numb
   // cable: subir la carga (hoist < 0) se corta si la carga supera la capacidad
   let hoist = inp.hoist;
   if (hoist < 0 && lim?.noHoistUp) { hoist = 0; S.v.cable = Math.max(0, S.v.cable); cut = true; }
-  S.v.cable = ramp(S.v.cable, hoist, T.spd.hoist * k, dt);
+  S.v.cable = ramp(S.v.cable, hoist, T.spd.hoist * k * (lim?.hoistK ?? 1), dt);
   S.cable += S.v.cable * dt;
   if (S.cable <= CABLE_MIN) { S.cable = CABLE_MIN; if (S.v.cable < 0) S.v.cable = 0; }
   const cmax = cableMax(T, S);

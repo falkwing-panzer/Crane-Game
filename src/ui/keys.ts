@@ -7,7 +7,7 @@ import { t } from '../i18n';
 /** Mandos que se mantienen pulsados */
 export const HOLD = ['fw', 'bk', 'stl', 'str', 'sll', 'slr', 'lu', 'ld', 'ti', 'to', 'hu', 'hd', 'ju', 'jd', 'sli', 'slo', 'tgl', 'tgr', 'fine'] as const;
 /** Acciones de un toque */
-export const TAP = ['hook', 'outriggers', 'ballast', 'yguy', 'mount', 'view', 'switch', 'reset', 'bypass', 'rewind', 'mute', 'help', 'chart', 'checklist'] as const;
+export const TAP = ['hook', 'outriggers', 'ballast', 'yguy', 'mount', 'view', 'switch', 'reset', 'bypass', 'rewind', 'mute', 'help', 'chart', 'checklist', 'tool', 'reeve', 'photo'] as const;
 export type HoldAction = (typeof HOLD)[number];
 export type TapAction = (typeof TAP)[number];
 export type Action = HoldAction | TapAction;
@@ -20,6 +20,7 @@ export const DEFAULT_KEYS: Readonly<KeyMap> = Object.freeze({
   ju: 'KeyT', jd: 'KeyG', sli: 'KeyK', slo: 'KeyL', tgl: 'KeyZ', tgr: 'KeyU', fine: 'Shift',
   hook: 'Space', outriggers: 'KeyO', ballast: 'KeyB', yguy: 'KeyY', mount: 'KeyM', view: 'KeyV', switch: 'Tab',
   reset: 'KeyX', bypass: 'KeyP', rewind: 'Backspace', mute: 'KeyN', help: 'KeyH', chart: 'KeyC', checklist: 'KeyJ',
+  tool: 'KeyI', reeve: 'Digit8', photo: 'Digit9',
 });
 
 export const ACTIONS = [...HOLD, ...TAP] as Action[];

@@ -23,7 +23,10 @@ export function bindCommands(ses: Session, game: GameStep, input: Input, view: P
   help.onToggle = (open) => input.pause(open);
   input.onHelp = () => help.toggle();
   // Esc: cierra la ayuda y las opciones, y salta la repetición del fallo (fase 21)
-  input.onEscape = () => { help.toggle(false); if (view.opts.open) view.opts.toggle(false); view.skipReplay(); };
+  input.onEscape = () => { help.toggle(false); if (view.opts.open) view.opts.toggle(false); view.skipReplay(); view.photo.toggle(false); };
+  // fase 37: modo foto (solo interfaz: pausa la simulación mientras dura)
+  input.onPhoto = () => view.photo.toggle();
+  input.onPhotoShot = () => view.photo.shot();
   view.takeReplay = () => game.replay.take();
 
   input.onHook = push('hook');
@@ -34,6 +37,8 @@ export function bindCommands(ses: Session, game: GameStep, input: Input, view: P
   input.onMount = push('mount');
   input.onBypass = push('bypass');
   input.onSwitch = push('switch');
+  input.onTool = push('tool');
+  input.onReeve = push('reeve');
   // fase 30: el mando del jugador 2 en el tándem cooperativo (su grúa; Y cambia la cámara de su mitad)
   input.onP2 = (a) => {
     if (paused()) return;

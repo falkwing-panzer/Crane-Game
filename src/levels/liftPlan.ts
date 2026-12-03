@@ -1,3 +1,4 @@
+import { TOOLS } from '../physics/tools';
 import { bodyHalf, type CraneSpec } from '../crane/cranes';
 import { OUT_LIFT, tipPos } from '../crane/kinematics';
 import { baseConfig, lmiStatic, ratedCap, reach, type CraneConfig, type SupportMode } from '../crane/stability';
@@ -132,12 +133,19 @@ export function crateNeedH(L: Level, k: number, bases = crateBases(L)) {
 export function liftPlan(T: CraneSpec, L: Level, g: Ghost, configs = planConfigs(T, L)): Plan {
   const boxes = levelBoxes(L), bases = crateBases(L, boxes);
   const crates = L.crates.map((c, i): CratePlan => {
-    const need = c.m + T.hookM;
-    const pick = point(T, configs, g, c.x, c.z, bases[i] + c.h + RIG_H, need, c.label);
+    // fase 34: el peso del albarán (el de verdad se descubre con la tensión) y la tubería entera con el balancín
+    const m = c.group !== undefined ? L.crates.reduce((a, d) => a + (d.group === c.group ? d.m : 0), TOOLS.spreader.m) : c.declared ?? c.m;
+    const need = m + T.hookM;
+    // la tubería se iza por su centro (el balancín)
+    const grp = c.group !== undefined ? L.crates.filter((d) => d.group === c.group) : [c];
+    const cx = grp.reduce((a, d) => a + d.x, 0) / grp.length, cz = grp.reduce((a, d) => a + d.z, 0) / grp.length;
+    const pick = point(T, configs, g, cx, cz, bases[i] + c.h + RIG_H, need, c.label);
     const zones = L.zones.map((zn) => point(T, configs, g, zn.x, zn.z, zn.y + c.h + RIG_H, need, zn.label));
     const stack = L.zones.some((zn) => zn.stack !== undefined);
     const place = zones.length ? zones.reduce((a, b) => ((stack ? RANK[b.grade] < RANK[a.grade] : RANK[b.grade] > RANK[a.grade]) ? b : a)) : null;
     const gr = place && RANK[place.grade] < RANK[pick.grade] ? place.grade : pick.grade;
+    // fase 35: lo que ya está montado (la grúa torre del trepado) no se iza
+    if (c.fixed || c.top || c.rail) return { crate: c, need, pick, place: null, grade: 'ok' };
     return { crate: c, need, pick, place, grade: gr };
   });
   return { site: siteProblem(T, L, g, boxes), crates };

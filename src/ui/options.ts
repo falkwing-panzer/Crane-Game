@@ -21,7 +21,8 @@ export class OptionsPanel {
     root.insertAdjacentHTML('beforeend', `<div class="overlay" id="opts" hidden><div class="lcard opts" role="dialog" aria-label="${to.title}">
       <h2>${to.title}</h2>
       ${box('recuadro', to.pip, to.pipNote)}${box('vibracion', to.vibration, to.vibrationNote)}
-      ${box('ayudas', to.aids, to.aidsNote)}${box('experto', to.expert, to.expertNote)}${box('desbloquear', to.unlock, to.unlockNote)}${box('voz', to.voice, to.voiceNote)}
+      ${box('ayudas', to.aids, to.aidsNote)}${box('experto', to.expert, to.expertNote)}${box('desbloquear', to.unlock, to.unlockNote)}${box('voz', to.voice, to.voiceNote)}${box('radio', to.radio, to.radioNote)}
+      <label><span>${to.radioVol} <input type="range" id="opts-radio" min="0" max="1" step="0.05" value="${s.radioVol}"></span></label>
       <label><span>${to.hud} <select id="opts-hud">${sizes}</select></span></label>
       <div class="row"><button class="btn primary" id="opts-close">${to.close}</button></div></div></div>`);
     this.el = root.querySelector('#opts')!;
@@ -35,6 +36,8 @@ export class OptionsPanel {
     }));
     const sel = this.el.querySelector<HTMLSelectElement>('#opts-hud')!;
     sel.addEventListener('change', () => { this.s.hud = Number(sel.value); this.changed(); });
+    const vol = this.el.querySelector<HTMLInputElement>('#opts-radio')!;
+    vol.addEventListener('input', () => { this.s.radioVol = Number(vol.value); this.changed(); });
     this.sync();
   }
 

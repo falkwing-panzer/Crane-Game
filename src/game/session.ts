@@ -85,10 +85,17 @@ export interface Run extends SmoothRun {
   tDone: number; late: number;
   /** Fase 27: segundos seguidos con una carga grande colgada por encima del límite de viento */
   wlT: number;
+  /**
+   * Fase 34: tiempo colgando ladeada (s) y si ya se avisó en este izaje; tiempo con el LMI en sobrecarga y aviso;
+   * derrames del depósito ya contados; tiempo con la tubería doblada.
+   */
+  cogT: number; cogW: number; ovT: number; ovW: number; spl: number; bendT: number;
+  /** Fase 35: último aviso del montaje (para no repetirlo cada paso) */
+  boltMsg: string;
 }
 
 export const newRun = (): Run => ({ t: 0, done: false, hard: 0, bumps: 0, prox: 0, maxLmi: 0, bumpCd: 0, lineD: Infinity, inProx: false, wind: 0,
-  peakLabel: '', peakMass: 0, peakR: 0, peakCrane: '', maxR: 0, maxRLabel: '', heavy: 0, heavyLabel: '', excl: 0, inExcl: false, exclT: 0, skips: 0, checked: 0, lifted: 0, bkT: 0, tDone: 0, late: 0, wlT: 0, ...newSmooth() });
+  peakLabel: '', peakMass: 0, peakR: 0, peakCrane: '', maxR: 0, maxRLabel: '', heavy: 0, heavyLabel: '', excl: 0, inExcl: false, exclT: 0, skips: 0, checked: 0, lifted: 0, bkT: 0, tDone: 0, late: 0, wlT: 0, cogT: 0, cogW: 0, ovT: 0, ovW: 0, spl: 0, bendT: 0, boltMsg: '', ...newSmooth() });
 
 /** Qué se juega, sacado de la URL */
 export interface SessionDef {
@@ -110,6 +117,8 @@ export interface SessionDef {
   job: Job | null;
   /** Pantalla de la carrera (?carrera=1) */
   career?: boolean;
+  /** Fase 39: galería de obras de la comunidad (?galeria=1) */
+  gallery?: boolean;
   /** Fase 28: editor de obras (?editor=1, o ?editor=código para editar una) */
   editor?: string | null;
   /** Fase 30: tándem cooperativo (?coop=1 con dos grúas): el jugador 2 maneja la otra grúa con un mando */
@@ -120,7 +129,9 @@ export interface SessionDef {
 
 /** Un trabajo con obra propia: récords aparte, sin guardar a mitad */
 export interface Job {
-  kind: 'reto' | 'contrato' | 'obra';
+  kind: 'reto' | 'contrato' | 'obra' | 'historia';
+  /** Fase 38: capítulo de la historia */
+  chapter?: number;
   L: Level;
   /** Clave de su récord (p. ej. reto-2026-11-26) */
   key: string;
@@ -181,13 +192,14 @@ export function sessionDef(search: string): SessionDef {
   // fase 25: la pantalla de la carrera va sobre el menú (sin partida)
   const showMenu = !L && !freeTandem && !school && !params.has('grua') && !params.has('libre');
   const career = showMenu && params.has('carrera');
-  const editor = showMenu && !career ? params.get('editor') : null;
+  const gallery = showMenu && !career && params.has('galeria');
+  const editor = showMenu && !career && !params.has('galeria') ? params.get('editor') : null;
   const q = params.get('grua') as CraneId | null;
   const ids: CraneId[] = L?.tandem ? [L.tandem.main.id, L.tandem.tail.id] : L?.crew ? L.crew.map((c) => c.id) : freeTandem ? [...TANDEM_IDS]
     : school ? [lessonByN(school)!.crane ?? SCHOOL_CRANE]
     : [L ? (q && L.cranes.includes(q) ? q : L.rec) : q && MENU_IDS.includes(q) ? q : 'medium'];
   const coop = tandem && params.has('coop');
-  return { nivel, li, L, freeTandem, tandem, showMenu, school, ids, job, career, editor, coop };
+  return { nivel, li, L, freeTandem, tandem, showMenu, school, ids, job, career, editor, coop, gallery };
 }
 
 /** Suelo bajo el chasis en su sitio (gy, gb, gc, gspread de CraneState) */
@@ -325,7 +337,9 @@ export class Session {
   loadOnHook(u: Unit) {
     const att = u.phys.attached;
     if (!att) return 0;
-    return u.phys.slingShare() ?? att.mass;
+    // fase 33: lo que lleva el accesorio (chatarra, pilote, material) también cuelga del gancho
+    // fase 34: lo que dice el albarán (el LMI no lo sabe; la tensión mide el peso de verdad) y el resto de la tubería
+    return u.phys.slingShare() ?? (att.declared ?? att.mass) + u.phys.tool.extraMass() + u.phys.groupExtra();
   }
 
   /** Las teclas actúan solo con el turno en marcha (no con la ficha o un cartel abiertos) y la grúa de pie */

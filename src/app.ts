@@ -1,4 +1,5 @@
 import './career/job'; // fase 25: ?contrato= (se apunta en jobSources)
+import './career/storyUi'; // fase 38: ?capitulo=
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { createScene, resetView, type SceneCtx } from './render/scene';
@@ -225,6 +226,7 @@ export class App {
     const view = new Presenter(ctx, ses, settings, el, sound, input, (u) => { void this.go(new URL(u, location.href).search); });
     // fase 28: compartir la repetición del turno desde los carteles de nivel completado y fallido
     if (!def.replay) view.lui.shareReplay = () => shareLink(ses, game, location.search, `${ses.L?.name ?? ''} · ${ses.units[0].T.name}`);
+    view.onPhotoPause = (on) => { this.loop.pause('foto', on); input.block('foto', on); };
     bindCommands(ses, game, input, view, settings, () => this.loop.paused);
     return { ses, game, view, el, mark };
   }

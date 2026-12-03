@@ -1,3 +1,4 @@
+import { storyMenu } from '../career/storyUi';
 import { CRANES, type CraneId } from '../crane/cranes';
 import type { Level } from '../levels/levels';
 import { ALL_LEVELS as LEVELS } from '../levels/tandemSetup';
@@ -153,6 +154,8 @@ export class LevelUi {
   lic(): Licenses {
     const l = loadLicenses(loadRecords(), loadSchool());
     // en la carrera se empieza con la licencia de ruedas (fase 25)
+    // fase 38: en la historia, la empresa pone la grúa y su operador (sin licencias)
+    if (this.job?.kind === 'historia') return { ruedas: 1, orugas: 1, torre: 1, tandem: 1 };
     return this.job?.kind === 'contrato' ? { ...l, ruedas: 1 } : l;
   }
   /** ¿Abierto este nivel con las licencias? */
@@ -194,12 +197,13 @@ export class LevelUi {
   menu() {
     const lic = this.lic();
     const rec = loadRecords(), sm = loadSmooth(), today = todayUTC(), dr = loadJobRecords()[`reto-${today}`];
-    this.show(`<div class="eyebrow">${tl.eyebrow}</div>${schoolMenu()}<h2>${tl.choose}</h2>
+    this.show(`<div class="eyebrow">${tl.eyebrow}</div>${schoolMenu()}${storyMenu()}<h2>${tl.choose}</h2>
       <div class="levels">${lic.ruedas || this.unlockAll ? `<a class="lvl daily" href="${location.pathname}?reto=${today}"><small>${t.daily.head(today)}</small><b>${t.daily.menu}</b>
         <span class="stars">${starText(dr?.stars ?? 0)}</span><small>${t.daily.today(dr ? fmt(dr.time) : null)}</small></a>`
         : `<a class="lvl daily locked" href="${examUrl('ruedas')}"><small>${t.daily.head(today)}</small><b>${t.daily.menu}</b><small>${t.license.locked(t.license.names.ruedas)}</small></a>`}
         <a class="lvl daily" href="${location.pathname}?carrera=1"><small>${t.career.menuText}</small><b>${t.career.menu}</b></a>
-        <a class="lvl daily" href="${location.pathname}?editor=1"><small>${t.editor.menuText}</small><b>${t.editor.menu}</b></a></div>
+        <a class="lvl daily" href="${location.pathname}?editor=1"><small>${t.editor.menuText}</small><b>${t.editor.menu}</b></a>
+        <a class="lvl daily" href="${location.pathname}?galeria=1"><small>${t.gallery.menuText}</small><b>${t.gallery.menu}</b></a></div>
       <div class="levels">${LEVELS.map((L, i) => {
         const r = rec[i];
         if (!levelOpen(L, lic, this.unlockAll)) {

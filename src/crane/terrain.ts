@@ -11,7 +11,8 @@ import { t } from '../i18n';
 
 export type SoftKind = 'mud' | 'water';
 /** Centro (x, z) y medidas totales en x (w) y en z (d), como la referencia. */
-export interface SoftZone { kind: SoftKind; x: number; z: number; w: number; d: number }
+/** `y` (fase 35): superficie del agua (por defecto, a ras de suelo) */
+export interface SoftZone { kind: SoftKind; x: number; z: number; w: number; d: number; y?: number }
 
 /** inBox de la referencia */
 const inBox = (x: number, z: number, s: SoftZone) => Math.abs(x - s.x) < s.w / 2 && Math.abs(z - s.z) < s.d / 2;

@@ -3,7 +3,7 @@ import { isCrawler, type CraneSpec, type WheeledSpec } from '../crane/cranes';
 import type { CraneState } from '../crane/kinematics';
 import { apply, type Pose } from '../crane/pose';
 import { layout } from './models/layout';
-import { Particles, Rain } from './particles';
+import { Particles, Rain, Snow } from './particles';
 
 /**
  * Efectos (fase 16, solo dibujo; apagados en calidad baja): polvo de las ruedas o las orugas al conducir, polvo de
@@ -29,6 +29,7 @@ export class Effects {
   readonly dust = new Particles(700, { color: '#b9ab8c', alpha: 0.45, grow: 3.2, lift: 0.15, drag: 1.6 });
   readonly smoke = new Particles(300, { color: '#4a4846', alpha: 0.4, grow: 4, lift: 1.1, drag: 0.9 });
   private rain: Rain | null = null;
+  private snow: Snow | null = null;
   private state = new Map<CraneSpec, Track>();
   /** Escape de cada grúa de ruedas (marco del chasis) */
   private pipes = new Map<CraneSpec, { x: number; y: number; z: number }>();
@@ -51,6 +52,19 @@ export class Effects {
 
   get raining() { return !!this.rain; }
 
+  /** Fase 37: nieve encendida o apagada */
+  setSnow(on: boolean) {
+    if (on && !this.snow) { this.snow = new Snow(); this.scene.add(this.snow.points); }
+    if (!on && this.snow) {
+      this.scene.remove(this.snow.points);
+      this.snow.points.geometry.dispose();
+      (this.snow.points.material as THREE.Material).dispose();
+      this.snow = null;
+    }
+  }
+
+  get snowing() { return !!this.snow; }
+
   private pipe(T: WheeledSpec) {
     let p = this.pipes.get(T);
     if (!p) {
@@ -70,6 +84,7 @@ export class Effects {
     this.dust.update(dt);
     this.smoke.update(dt);
     this.rain?.update(this.time, camera);
+    this.snow?.update(this.time, camera, viewH);
   }
 
   private emit(dt: number, { T, S, pose, work }: EffectUnit) {
@@ -131,5 +146,6 @@ export class Effects {
 
   dispose() {
     this.setRain(false);
+    this.setSnow(false);
   }
 }

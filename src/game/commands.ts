@@ -1,3 +1,6 @@
+import { climbAction } from './climb';
+import { isTool } from '../physics/tools';
+import { REEVE_T, canReeve, nextFalls } from '../crane/reeving';
 import { toggleOutriggers } from '../crane/ops';
 import { outriggersLocked, toggleBallast, toggleMount, toggleYGuy } from '../crane/assembly';
 import type { Cmd } from './record';
@@ -45,6 +48,21 @@ export function runCommand(ses: Session, cmd: Cmd, u: Unit = ses.act) {
   const { T, S, C, phys, pose, jibOk } = u;
   switch (cmd) {
     case 'hook': say(phys.toggleHook()); break;
+    // fase 33: accesorio del gancho (I)
+    // fase 35: en el trepado, la misma tecla maneja la jaula (sin accesorio en el gancho)
+    case 'tool': say(L?.climb && !isTool(phys.attached?.kind) ? climbAction(ses) : phys.toggleTool(), 2.5); break;
+    // fase 34: ramales del cable (8): sin carga y con el gancho apoyado; tarda REEVE_T s
+    case 'reeve': {
+      const tr = t.reeve;
+      if (!canReeve(T)) { say(tr.fixed, 2.5); return; }
+      if (S.rv) { say(tr.busy, 2); return; }
+      if (phys.attached || phys.tied) { say(tr.noLoad, 2.5); return; }
+      if (!phys.hookSupported()) { say(tr.ground, 2.5); return; }
+      S.rvF = nextFalls(T, C.falls);
+      S.rv = REEVE_T;
+      say(tr.start(S.rvF, REEVE_T), 3);
+      break;
+    }
     // X es una ayuda de prueba: solo en la prueba libre
     case 'reset': say(L ? m.noReset : phys.resetLoads()); break;
     case 'outriggers':
