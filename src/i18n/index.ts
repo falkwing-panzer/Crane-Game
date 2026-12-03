@@ -17,7 +17,8 @@ const isLang = (v: unknown): v is LangId => v === 'es' || v === 'en';
 
 /** Idioma por defecto: lo pedido en la URL, lo guardado o el del navegador (español si empieza por "es", si no inglés) */
 export function pickLang(search = typeof location !== 'undefined' ? location.search : '', saved = store()?.getItem(KEY) ?? null,
-  nav = typeof navigator !== 'undefined' ? navigator.languages?.[0] ?? navigator.language : 'es'): LangId {
+  // solo el del navegador: Node 21+ también tiene `navigator` (con el idioma del sistema: inglés en la acción de GitHub)
+  nav = typeof window !== 'undefined' && typeof navigator !== 'undefined' ? navigator.languages?.[0] ?? navigator.language : 'es'): LangId {
   const q = new URLSearchParams(search).get('idioma');
   if (isLang(q)) return q;
   if (isLang(saved)) return saved;
