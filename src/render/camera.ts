@@ -168,11 +168,11 @@ export class CameraRig {
     el.addEventListener('dblclick', () => { if (this.mode === 'cabina') this.lookYaw = this.lookPitch = 0; }, o);
   }
 
-  /** Arrastre de (dx, dy) píxeles en la vista de cabina */
+  /** Arrastre de (dx, dy) píxeles en la vista de cabina (arrastrar a la derecha mira a la derecha; hacia arriba, arriba) */
   look2(dx: number, dy: number) {
     const k = (this.ctx.camera.fov * Math.PI) / 180 / Math.max(200, typeof innerHeight === 'number' ? innerHeight : 800);
-    this.lookYaw = Math.max(-LOOK_YAW, Math.min(LOOK_YAW, this.lookYaw + dx * k));
-    this.lookPitch = Math.max(-LOOK_DOWN, Math.min(LOOK_UP, this.lookPitch - dy * k));
+    this.lookYaw = Math.max(-LOOK_YAW, Math.min(LOOK_YAW, this.lookYaw - dx * k));
+    this.lookPitch = Math.max(-LOOK_DOWN, Math.min(LOOK_UP, this.lookPitch + dy * k));
   }
 
   /** Fase 27: otra dirección del sol (atardecer, luna), con la misma distancia */
