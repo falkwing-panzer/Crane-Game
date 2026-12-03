@@ -3,7 +3,8 @@ import type { CrawlerSpec } from '../crane/cranes';
 import type { CraneState } from '../crane/kinematics';
 import type { Pose } from '../crane/pose';
 import { Parts } from './models/builder';
-import { ladder, operatorCab, railing } from './models/details';
+import { ladder, operatorCab, operatorInterior, railing } from './models/details';
+import { insideMeshes } from './models/inside';
 import { palette } from './models/materials';
 import { crawlerLayout, cwBlock, loopLength, loopPoint, trayBlock, type CrawlerLayout } from './models/crawlerLayout';
 import { blockPieces } from './models/layout';
@@ -95,6 +96,7 @@ export class CrawlerModel {
     const cb = blockPieces(cwBlock(L));
     new PlateMeshes(this.sup, cb.plates.length, cb.frame.length, plateColors(T)).set(cb.plates, cb.frame);
     this.cab.push(...supMeshes.filter((m) => m.material === pal.cabin || m.material === pal.glass));
+    this.cab.push(...insideMeshes(this.sup, pal, (P) => operatorInterior(P, L.opCab, L.eye, -1)));
 
     // cables: de elevación (tambor → pie → cabeza) y tirante del caballete a la cabeza
     this.ropeA = new THREE.Mesh(cyl, pal.black);
