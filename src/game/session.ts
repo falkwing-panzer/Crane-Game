@@ -127,7 +127,9 @@ export interface SessionDef {
 
 /** Un trabajo con obra propia: récords aparte, sin guardar a mitad */
 export interface Job {
-  kind: 'reto' | 'contrato' | 'obra';
+  kind: 'reto' | 'contrato' | 'obra' | 'historia';
+  /** Fase 38: capítulo de la historia */
+  chapter?: number;
   L: Level;
   /** Clave de su récord (p. ej. reto-2026-11-26) */
   key: string;

@@ -308,6 +308,10 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   etiqueta), radio de la cabina con música generada (Opciones: casilla y volumen) y modo foto (9). Pruebas en
   `levels/winter.test.ts`. **Sin profundidad de campo** (era opcional; un pase de postprocesado no compensaba en la
   gráfica integrada).
+- **Fase 38** (modo historia; la fase pedía aprobar antes el guion y Jesús pidió no esperar): "Grúas del Valle", 14
+  capítulos sobre niveles que ya existen, de la City 25 a la LR 3000, con diálogo antes y después (Seguir / Saltar).
+  Personajes: Marta (la dueña), Ernesto (el capataz), Lucía (la ingeniera) y Pablo (el cliente con prisa). Pruebas en
+  `career/story.test.ts`. **Revisar el guion con Jesús** (`t.story` en `i18n/es.ts`).
 
 ### Mapa del código
 - `src/crane/cranes.ts`: `CRANES` (las 11 grúas; el literal se copió tal cual de la referencia y una prueba lo compara),
@@ -577,6 +581,10 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   `Sound.radio(on, vol, cabina)`, `Settings.radio`/`radioVol`, `ui/photo.ts` (`PhotoMode`, `photoName`;
   `Presenter.photo`, `onPhotoPause` lo pone la app: pausa `foto` del bucle y de las teclas), `CameraRig.photo`,
   acción `photo` (9; `Input.onPhoto`/`onPhotoShot`, valen con el bloqueo `foto`), textos en `t.photo`.
+- Fase 38: `career/story.ts` (`CHAPTERS`: nivel por su nombre y grúa; `loadStory`/`markStory`, clave
+  `gruas-historia`; `chapterOpen`), `career/storyUi.ts` (`storyJob` en `jobSources` con `?capitulo=k`, `Job.kind`
+  'historia' y `Job.chapter`; `storyMenu` en el menú detrás de la escuela; `dialogue`), `Presenter.storyEnd`, textos y
+  guion en `t.story` (los dos idiomas). En la historia no hacen falta licencias (`LevelUi.lic`).
 - `src/ui/input.ts`, `hud.ts`: teclas, HUD y cartel de vuelco. En desarrollo, `window.__gruas` (S, C, phys, ctx, dyn, pose,
   cut…, de la grúa que se maneja; `units`, todas) y `__gruas.advance(s)`, que avanza la simulación sin `requestAnimationFrame` (el panel oculto del navegador no
   dibuja cuadros; así se puede probar desde la consola).
@@ -1551,6 +1559,9 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   teletransportando piezas); falta comprobar que se pueden jugar enteros y su dificultad. La almeja no se dibuja
   abierta o cerrada (solo el aviso); el imán no se ve encendido. Los mandos del mando (gamepad) no tienen la tecla de
   accesorio (en táctil está en "Más"). El banco mide el muro de pie, no el derrumbe.
+- Fase 38: el guion lo escribió el juego (falta que Jesús lo apruebe); los capítulos son niveles que ya existían (sin
+  misiones nuevas propias de la historia); la cabecera de los trabajos dice "viento … par" en español también en inglés
+  (`jobHead`, de antes).
 - Fase 37: la radio y la nieve no se han oído ni visto en la laptop; el nivel 40 no lo terminó ningún guion (la
   prueba mide el frenado y el plan desde los dos lados). Los copos son pequeños (1–6 px).
 - Fase 35: los guiones de las pruebas enderezan el camión y hacen el trepado y el montaje (este, poniendo las piezas

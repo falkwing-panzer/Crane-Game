@@ -1,3 +1,5 @@
+import { chapterUrl, dialogue } from '../career/storyUi';
+import { CHAPTERS, markStory } from '../career/story';
 import { PhotoMode } from './photo';
 import { canReeve, fallsOf, ropeCap } from '../crane/reeving';
 import { Daylight } from '../render/daylight';
@@ -131,7 +133,7 @@ export class Presenter {
    * root = contenedor de esta partida dentro de #hud (se quita entero al desmontarla); sound = el de la app (uno solo);
    * go(url) = ir a otro nivel o grúa sin recargar (fase 14).
    */
-  constructor(private ctx: SceneCtx, private ses: Session, settings: Settings, root: HTMLElement, sound: Sound, input: Input, go: (url: string) => void) {
+  constructor(private ctx: SceneCtx, private ses: Session, settings: Settings, private root: HTMLElement, sound: Sound, input: Input, go: (url: string) => void) {
     const { units, L, def, multi, bus } = ses;
     const act = ses.act;
     const specs = units.map((u) => u.T);
@@ -248,6 +250,9 @@ export class Presenter {
     }
     lui.job = def.job;
     lui.unlockAll = settings.desbloquear;
+    // fase 38: capítulo de la historia: el diálogo de antes, encima de la ficha
+    const ch = def.job?.kind === 'historia' ? def.job.chapter! : -1;
+    if (ch >= 0 && !def.replay) dialogue(root, t.story.chapters[ch].intro);
     if (def.career) showCareer(lui, go);
     else if (def.editor) showEditor(lui, go, def.editor);
     else if (def.showMenu) lui.menu();
@@ -295,6 +300,7 @@ export class Presenter {
         } else {
           lui.won(def.li, ses.act.T.name, ses.run, !!e.record, e.smooth, !!e.smoothBest);
           this.showContract(this.contract(e));
+          this.storyEnd();
           this.licensed(null); // el nivel 13 puede completar la de tándem
         }
       }),
@@ -369,6 +375,17 @@ export class Presenter {
       ok: !e.fail, stars: e.stars ?? 0, medal: e.smooth?.medal ?? null, bumps: run.bumps, hard: run.hard, prox: run.prox,
       excl: run.excl, skips: run.skips, late: run.late, tipped: ses.units.some((u) => ses.tipped(u)),
     });
+  }
+
+  /** Fase 38: capítulo de la historia terminado: lo marca, el diálogo de después y el botón del siguiente */
+  private storyEnd() {
+    const job = this.ses.def.job;
+    if (job?.kind !== 'historia' || job.chapter === undefined || this.ses.replaying) return;
+    const k = job.chapter, last = k + 1 >= CHAPTERS.length;
+    markStory(k);
+    const row = this.lui.card.querySelector('.row');
+    row?.insertAdjacentHTML('beforeend', last ? `<span class="dim">${t.story.finale}</span>` : `<a class="btn primary" href="${chapterUrl(k + 1)}">${t.story.nextChapter}</a>`);
+    dialogue(this.root, t.story.chapters[k].outro);
   }
 
   /** Cuentas del contrato en el cartel: sustituyen a sus botones (la oferta ya no existe) */

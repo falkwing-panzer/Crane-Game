@@ -1,4 +1,5 @@
 import './career/job'; // fase 25: ?contrato= (se apunta en jobSources)
+import './career/storyUi'; // fase 38: ?capitulo=
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { createScene, resetView, type SceneCtx } from './render/scene';
