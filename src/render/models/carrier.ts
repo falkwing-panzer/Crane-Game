@@ -20,7 +20,8 @@ export function buildCarrier(T: WheeledSpec, L: Layout, P: Parts, cabP: Parts) {
   const tireIn = L.tireZ - L.tireHalf;
 
   // bastidor (viga cajón) y ejes con suspensión
-  P.box('grey', L0 + 0.35, L1 - 0.5, dLo + 0.1, dLo + 1.0, -fh, fh);
+  // (hasta la cabina del conductor: dentro no se ve desde fuera y taparía su interior)
+  P.box('grey', L0 + 0.35, L.noCab ? L1 - 0.5 : Math.min(L1 - 0.5, cabX0 + 0.02), dLo + 0.1, dLo + 1.0, -fh, fh);
   const zs = Math.min(0.95, tireIn - 0.15);
   for (const a of T.axles) {
     P.box('black', a - 0.12, a + 0.12, wz - 0.12, wz + 0.12, -(hf - 0.62), hf - 0.62);
@@ -104,7 +105,9 @@ export function buildCarrier(T: WheeledSpec, L: Layout, P: Parts, cabP: Parts) {
   } else {
     P.ext('yellow', [[L1 - 0.4, dLo - 0.2], [L1, dLo + 0.2], [L1, dHi - 0.1], [L1 - 0.4, dHi]], -hf + 0.2, hf - 0.2);
   }
-  P.ext('grey', [[L1 - 0.3, dLo - 0.25], [L1 + 0.22, dLo - 0.25], [L1 + 0.3, dLo + 0.05], [L1 + 0.2, dLo + 0.4], [L1 - 0.3, dLo + 0.4]], -hf, hf);
+  // (con cabina, el parachoques empieza en su frente: por dentro asomaría sobre el salpicadero)
+  const bx = L.noCab ? L1 - 0.3 : L1 - 0.02;
+  P.ext('grey', [[bx, dLo - 0.25], [L1 + 0.22, dLo - 0.25], [L1 + 0.3, dLo + 0.05], [L1 + 0.2, dLo + 0.4], [bx, dLo + 0.4]], -hf, hf);
   for (const s of [-1, 1]) {
     P.box('lamp', L1 + 0.18, L1 + 0.24, dLo - 0.05, dLo + 0.12, Math.min(s * (hf - 0.55), s * (hf - 0.12)), Math.max(s * (hf - 0.55), s * (hf - 0.12)));
     P.box('beacon', L1 + 0.16, L1 + 0.22, dLo + 0.15, dLo + 0.25, Math.min(s * (hf - 0.55), s * (hf - 0.35)), Math.max(s * (hf - 0.55), s * (hf - 0.35)));

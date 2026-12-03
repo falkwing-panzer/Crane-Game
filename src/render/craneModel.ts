@@ -4,6 +4,8 @@ import { carrierLift, type CraneState } from '../crane/kinematics';
 import { suspensionPose, type Pose } from '../crane/pose';
 import { axleSteer } from '../crane/drive';
 import { Parts } from './models/builder';
+import { driverInterior, operatorInterior } from './models/details';
+import { insideMeshes } from './models/inside';
 import { lit, palette, type LitMat } from './models/materials';
 import { cwPieces, layout, type Layout } from './models/layout';
 import { PlateMeshes, plateColors } from './models/plates';
@@ -113,7 +115,7 @@ export class CraneModel {
     this.root.add(this.sup);
     if (T.tower) {
       this.tower = new TowerView(this.sup, T, pal);
-      this.cab.push(...cabMeshes);
+      this.cab.push(...cabMeshes, ...insideMeshes(this.root, pal, (P) => driverInterior(P, L.cab, L.eye)));
       return;
     }
     const supP = new Parts();
@@ -121,6 +123,10 @@ export class CraneModel {
     const supMeshes = supP.build(this.sup, pal);
     // en la RT se conduce desde la cabina de la superestructura: es la que se oculta
     this.cab.push(...(L.noCab ? supMeshes.filter((m) => m.material === pal.cabin || m.material === pal.glass) : cabMeshes));
+    // interior de la cabina desde la que se mira (solo se ve en la vista de cabina)
+    this.cab.push(...(L.noCab
+      ? insideMeshes(this.sup, pal, (P) => operatorInterior(P, L.opCab, L.eye, -1))
+      : insideMeshes(this.root, pal, (P) => driverInterior(P, L.cab, L.eye))));
 
     // contrapeso fijo y lastre en dos torres (placas con chaflán), bastidor central con barandilla y argollas: 2 draw calls
     const full = cwPieces(T, L, 1);

@@ -4,6 +4,7 @@ import { apply, type Pose, type V3 } from '../crane/pose';
 import type { SceneCtx } from './scene';
 import type { Eye } from './craneModel';
 import { t } from '../i18n';
+import { cabVisible } from './models/inside';
 
 // Cámaras (tecla V): orbital libre que acompaña a la grúa, seguimiento por detrás y cabina del conductor.
 // En el tándem hay una cuarta: cámara libre fija en la obra, que no sigue a ninguna grúa ni salta con Tab.
@@ -36,6 +37,20 @@ export const SHADOW_STEPS = [20, 28, 40, 56, 80, 112];
 export interface HookAnchor { head: V3; piv: V3 }
 /** Debajo de la cabeza: la cámara del gancho cuelga bajo las poleas (m) */
 export const HOOK_CAM_DROP = 0.9;
+/** Vista de cabina: cuánto se puede girar la cabeza a cada lado, subir y bajar la mirada (rad) */
+export const LOOK_YAW = 2.6;
+export const LOOK_UP = 1.3;
+export const LOOK_DOWN = 1.15;
+/** Mirada de frente en la cabina: un poco hacia abajo (rad) */
+export const CAB_PITCH = -0.1;
+
+/** Hacia dónde mira el ojo de la cabina (marco del chasis): de frente (fx, fz) girado yaw (izquierda +) y pitch */
+export function cabLook(fx: number, fz: number, yaw: number, pitch: number) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  // giro alrededor de y como `eye()` de los modelos: x' = x·c + z·s, z' = −x·s + z·c
+  const hx = fx * c + fz * s, hz = -fx * s + fz * c, p = CAB_PITCH + pitch;
+  return { x: hx * Math.cos(p), y: Math.sin(p), z: hz * Math.cos(p) };
+}
 
 /**
  * Cámara del gancho (fase 21): bajo la cabeza de la pluma mirando hacia abajo, como las cámaras de las grúas grandes.
@@ -110,12 +125,54 @@ export class CameraRig {
     this.setShadowHalf(shadowHalf);
     this.sunOffset.multiplyScalar(Math.max(1, k));
     ctx.controls.maxDistance = Math.max(200, 75 * size);
+    const el = ctx.controls.domElement as HTMLElement | null | undefined;
+    if (el) this.lookHooks(el); // en las pruebas no hay DOM
     if (size > 2) {
       // grúa colosal (LR 3000): vista inicial más lejos
       ctx.controls.target.set(0, 5 * size, 0);
       ctx.camera.position.set(22 * size, 16 * size, 26 * size);
       ctx.controls.update();
     }
+  }
+
+  /** Cabina de fuera oculta e interior visible en la vista de cabina; al revés en las demás */
+  private showCab() {
+    for (const m of this.cab) m.visible = cabVisible(m, this.mode === 'cabina');
+  }
+
+  /**
+   * Mirar alrededor en la vista de cabina: arrastrar con el ratón (o el dedo) gira la cabeza; doble clic vuelve a
+   * mirar de frente. Ángulos respecto de la mirada de frente (giro positivo = izquierda).
+   */
+  lookYaw = 0;
+  lookPitch = 0;
+  private lookAbort = new AbortController();
+  /** Quita los oyentes del ratón (al desmontar la partida) */
+  dispose() { this.lookAbort.abort(); }
+  private lookHooks(el: HTMLElement) {
+    const o = { signal: this.lookAbort.signal };
+    let drag: { id: number; x: number; y: number } | null = null;
+    el.addEventListener('pointerdown', (e) => {
+      if (this.mode !== 'cabina' || this.beforePhoto !== null || e.button !== 0) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    }, o);
+    el.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (this.mode !== 'cabina') { drag = null; return; }
+      this.look2(e.clientX - drag.x, e.clientY - drag.y);
+      drag.x = e.clientX; drag.y = e.clientY;
+    }, o);
+    const end = (e: PointerEvent) => { if (drag && e.pointerId === drag.id) drag = null; };
+    el.addEventListener('pointerup', end, o);
+    el.addEventListener('pointercancel', end, o);
+    el.addEventListener('dblclick', () => { if (this.mode === 'cabina') this.lookYaw = this.lookPitch = 0; }, o);
+  }
+
+  /** Arrastre de (dx, dy) píxeles en la vista de cabina */
+  look2(dx: number, dy: number) {
+    const k = (this.ctx.camera.fov * Math.PI) / 180 / Math.max(200, typeof innerHeight === 'number' ? innerHeight : 800);
+    this.lookYaw = Math.max(-LOOK_YAW, Math.min(LOOK_YAW, this.lookYaw + dx * k));
+    this.lookPitch = Math.max(-LOOK_DOWN, Math.min(LOOK_UP, this.lookPitch - dy * k));
   }
 
   /** Fase 27: otra dirección del sol (atardecer, luna), con la misma distancia */
@@ -140,10 +197,10 @@ export class CameraRig {
    * en la cabina, se vuelven a mostrar las piezas de la anterior.
    */
   follow(cab: THREE.Object3D[], eye: (S: CraneState) => Eye) {
-    for (const m of this.cab) m.visible = true;
+    for (const m of this.cab) m.visible = cabVisible(m, false);
     this.cab = cab;
     this.eye = eye;
-    for (const m of this.cab) m.visible = this.mode !== 'cabina';
+    this.showCab();
   }
 
   /** Tándem: activa la cámara libre (modo 'libre' en el ciclo de V), centrada al entrar en center() */
@@ -174,13 +231,13 @@ export class CameraRig {
       this.mode = 'libre';
       camera.up.set(0, 1, 0);
       controls.enabled = true;
-      for (const m of this.cab) m.visible = true;
+      for (const m of this.cab) m.visible = cabVisible(m, false);
       this.blend = 1;
     } else if (!on && this.beforePhoto !== null) {
       this.mode = this.beforePhoto;
       this.beforePhoto = null;
       controls.enabled = this.mode === 'orbita' || this.mode === 'libre';
-      for (const m of this.cab) m.visible = this.mode !== 'cabina';
+      this.showCab();
     }
   }
 
@@ -196,7 +253,8 @@ export class CameraRig {
     this.shown.set(NaN, 0, 0);
     controls.enabled = this.mode === 'orbita' || this.mode === 'libre';
     camera.up.set(0, 1, 0); // la cámara del gancho lo cambia
-    for (const m of this.cab) m.visible = this.mode !== 'cabina';
+    this.showCab();
+    this.lookYaw = this.lookPitch = 0; // al entrar en la cabina se mira de frente
     if (this.mode === 'orbita') {
       // vuelve a una vista libre desde fuera, mirando a la grúa
       const c = this.carrier(pose);
@@ -265,7 +323,8 @@ export class CameraRig {
     } else {
       const e = this.eye(S);
       const eye = apply(pose, e);
-      const at = apply(pose, { x: e.x + 20 * e.fx, y: e.y - 1.2, z: e.z + 20 * e.fz });
+      const d = cabLook(e.fx, e.fz, this.lookYaw, this.lookPitch);
+      const at = apply(pose, { x: e.x + 20 * d.x, y: e.y + 20 * d.y, z: e.z + 20 * d.z });
       camera.position.set(eye.x, eye.y, eye.z);
       camera.lookAt(at.x, at.y, at.z);
       this.look.set(at.x, at.y, at.z);
