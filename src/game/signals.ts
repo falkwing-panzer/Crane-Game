@@ -194,3 +194,35 @@ function segHitsBox(ax: number, az: number, bx: number, bz: number, b: { x: numb
   }
   return false;
 }
+
+/**
+ * Fase 30: señalero del tándem cooperativo, una orden para cada grúa. Con la carga enganchada, lo que importa es que
+ * su cable siga vertical (el tiro lateral falla a los 6°): si el gancho se aparta de la punta más de `TANDEM_TOL`
+ * de la vertical, pide corregirlo con el giro (de costado) o con la pluma (hacia fuera o hacia dentro); con el LMI
+ * cerca del límite, para. Sin carga, nada (cada jugador engancha a su ritmo).
+ */
+export const TANDEM_TOL = 2 * D;
+export interface TandemIn {
+  /** Eje de giro, punta de la que cuelga el cable y gancho (mundo) */
+  pivot: { x: number; z: number };
+  tip: { x: number; y: number; z: number };
+  hook: { x: number; y: number; z: number };
+  hooked: boolean;
+  lmi: number;
+  /** Pluma telescópica (si no, para alejar se baja la pluma) */
+  tele: boolean;
+}
+export function tandemSignal(s: TandemIn): Signal | null {
+  if (!s.hooked) return null;
+  if (s.lmi >= 0.95) return 'para';
+  const dx = s.hook.x - s.tip.x, dz = s.hook.z - s.tip.z, len = Math.max(0.5, s.tip.y - s.hook.y);
+  if (Math.atan2(Math.hypot(dx, dz), len) < TANDEM_TOL) return null;
+  // radial: de la punta hacia fuera; tangente en el sentido del giro positivo (A, izquierda): (r.z, −r.x)
+  let rx = s.tip.x - s.pivot.x, rz = s.tip.z - s.pivot.z;
+  const r = Math.hypot(rx, rz) || 1;
+  rx /= r; rz /= r;
+  const radial = dx * rx + dz * rz, tang = dx * rz - dz * rx;
+  if (Math.abs(tang) >= Math.abs(radial)) return tang > 0 ? 'giraIzq' : 'giraDer';
+  if (radial > 0) return s.tele ? 'sacaPluma' : 'bajaPluma';
+  return 'subePluma';
+}

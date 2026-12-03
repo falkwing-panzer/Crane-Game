@@ -41,7 +41,7 @@ const CRATES = [
   { w: 4, d: 2.2, h: 2.4, label: 'EQUIPO', color: '#5b7a5e', kind: 'crate' },
 ];
 const OBST: LevelBox['kind'][] = ['building', 'container', 'rack', 'tank', 'shelter'];
-const NAMES = ['Patio de la mañana', 'Descarga en la nave', 'Obra en la esquina', 'Acopio del muelle', 'Nave nueva',
+export const GEN_NAMES = ['Patio de la mañana', 'Descarga en la nave', 'Obra en la esquina', 'Acopio del muelle', 'Nave nueva',
   'Planta de hormigón', 'Almacén del puerto', 'Taller de montaje', 'Parque de equipos', 'Explanada norte'];
 const ENVS = ['port', 'urban', 'logistics', 'industrial', 'field', 'refinery'];
 
@@ -106,7 +106,7 @@ export function generateSite(seed: number, o: GenOpts = {}, tries = 60): Level |
       i--;
     }
     const L: Level = {
-      name: o.name ?? pick(NAMES), type: o.type ?? 'Reto diario',
+      name: o.name ?? pick(GEN_NAMES), type: o.type ?? 'Reto diario',
       par: 120 + 75 * n, wind: [int(0, 6), int(0, 4), int(0, 359)], ground: '#3a3c3f',
       cranes: [gc.id], rec: gc.id, why: {}, start, brief: '', tips: [], boxes, crates, zones,
       env: pick(ENVS), seed: seed + k,

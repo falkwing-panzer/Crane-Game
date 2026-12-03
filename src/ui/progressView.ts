@@ -2,14 +2,14 @@ import { CRANES } from '../crane/cranes';
 import { ACHIEVEMENTS } from '../game/achievements';
 import { medalFor, type SmoothScore } from '../game/smooth';
 import { loadAchievements, loadStats } from './progress';
-import { t } from '../i18n';
+import { t, num, nloc } from '../i18n';
 
 // Suavidad en el cartel de nivel completado, medalla en el menú, pantalla de estadísticas y logros, aviso de logro
 // (fase 22).
 
 const tp = t.progress;
-const f1 = (v: number) => v.toFixed(1).replace('.', ',');
-const n0 = (v: number) => Math.round(v).toLocaleString('es');
+const f1 = (v: number) => num(v, 1);
+const n0 = (v: number) => nloc(Math.round(v));
 const MEDAL_ICON = { oro: '🥇', plata: '🥈', bronce: '🥉' } as const;
 
 /** Medalla de una nota (vacío si no hay) */

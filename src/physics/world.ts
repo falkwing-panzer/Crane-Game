@@ -12,7 +12,7 @@ import { canTie, tieLug, tieReach, tiedHookCenter } from '../crane/tiedown';
 import { foldedTowerBox } from '../render/models/tower';
 import type { BoxKind } from '../levels/levels';
 import { slingTensions, type SlingObs } from './tandem';
-import { t } from '../i18n';
+import { t, dtext } from '../i18n';
 import { Terrain, patchRect } from '../terrain/terrain';
 
 const tw = t.world;
@@ -1073,7 +1073,7 @@ export class Physics {
       const held = this.crew.some((c) => c !== this && c.attached === load);
       if (!held && !this.isResting(load)) return tw.restFirst;
       this.release();
-      return tw.released(load.label, held);
+      return tw.released(dtext(load.label), held);
     }
     const hp = this.hookBody.translation();
     const hv = this.hookBody.linvel();
@@ -1119,7 +1119,7 @@ export class Physics {
     this.attachedLug = load.lugs ? lug : -1;
     this.trLoad = newTrack();
     load.body.wakeUp();
-    return tw.hooked(load.label, load.lugs ? lug : null, load.mass);
+    return tw.hooked(dtext(load.label), load.lugs ? lug : null, load.mass);
   }
 
   /** Fase 26: eslinga de 4 ramales (y balancín en cargas largas) entre el gancho y la carga */

@@ -1,3 +1,4 @@
+import { num, nloc } from '../i18n';
 import type * as THREE from 'three';
 import type { App } from '../app';
 import type { InputSource } from '../game/record';
@@ -23,6 +24,8 @@ export const BENCH_CASES: BenchCase[] = [
   { name: 'Nivel 24 · loma', search: '?nivel=24' },
   { name: 'Nivel 25 · noche', search: '?nivel=25' },
   { name: 'Nivel 26 · atardecer', search: '?nivel=26' },
+  // fase 30: el nivel 14 con dos jugadores y pantalla dividida (la escena se dibuja dos veces)
+  { name: 'Nivel 14 · dos jugadores', search: '?nivel=14&coop=1' },
 ];
 
 export interface BenchRow {
@@ -123,7 +126,7 @@ function gpuName(gl: WebGL2RenderingContext) {
 
 /** Informe en pantalla y en la consola */
 function show(rows: BenchRow[], gpuOk: boolean, gl: WebGL2RenderingContext) {
-  const f = (v: number, d = 1) => v.toFixed(d).replace('.', ',');
+  const f = (v: number, d = 1) => num(v, d);
   const info = {
     fecha: new Date().toISOString(), gpu: gpuName(gl), pantalla: `${innerWidth}×${innerHeight} @${devicePixelRatio}`,
     lienzo: `${gl.drawingBufferWidth}×${gl.drawingBufferHeight}`, url: location.search,
@@ -139,7 +142,7 @@ function show(rows: BenchRow[], gpuOk: boolean, gl: WebGL2RenderingContext) {
     <table class="bench-table"><tr><th>Partida</th><th>fps</th><th>ms/cuadro</th><th>peor</th><th>p95</th><th>draw calls</th><th>triángulos</th>
     <th>física ms/paso</th><th>render CPU ms</th><th>HUD CPU ms</th><th>GPU ms</th><th>sombras</th><th>escena</th></tr>
     ${rows.map((r) => `<tr><td>${r.name}</td><td>${f(r.fps, 0)}</td><td>${f(r.frameMs)}</td><td>${f(r.worstMs)}</td><td>${f(r.p95Ms)}</td>
-      <td>${r.calls}</td><td>${r.tris.toLocaleString('es')}</td><td>${f(r.physMs, 2)}</td><td>${f(r.cpuMs, 2)}</td><td>${f(r.hudMs, 2)}</td>
+      <td>${r.calls}</td><td>${nloc(r.tris)}</td><td>${f(r.physMs, 2)}</td><td>${f(r.cpuMs, 2)}</td><td>${f(r.hudMs, 2)}</td>
       <td>${r.gpuMs === null ? '—' : f(r.gpuMs, 2)}</td><td>${r.shadowMs === null ? '—' : f(r.shadowMs, 2)}</td>
       <td>${r.sceneMs === null ? '—' : f(r.sceneMs, 2)}</td></tr>`).join('')}</table>
     <div class="row"><button class="btn" id="bench-copy">Copiar JSON</button><a class="btn primary" href="${location.pathname}">Menú</a></div></div>`;

@@ -10,7 +10,7 @@ const LEVELS = Array.from({ length: 14 }, (_, i) => i + 1);
  * Avisos del WebGL por software de la prueba (SwiftShader), no del juego: el driver avisa de rendimiento cuando
  * Chrome lee la imagen para componer la página.
  */
-const DRIVER_NOISE = /GL Driver Message \(OpenGL, Performance/;
+const DRIVER_NOISE = /GL Driver Message \(OpenGL, Performance|Service Worker registration blocked by Playwright/;
 
 /** Todo lo que sale en la consola (salvo depuración y el ruido del driver) y los errores sin capturar */
 function watchConsole(page: Page) {
@@ -46,11 +46,11 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('menú: los 26 trabajos, las dos pruebas libres, las 6 lecciones y los 3 exámenes', async ({ page }) => {
+test('menú: los 26 trabajos, las tres pruebas libres (fase 30: tándem para dos), las 6 lecciones y los 3 exámenes', async ({ page }) => {
   const log = watchConsole(page);
   await open(page);
   await ready(page);
-  await expect(page.locator(JOBS)).toHaveCount(28);
+  await expect(page.locator(JOBS)).toHaveCount(29);
   await expect(page.locator('.levels.school a.lvl')).toHaveCount(9);
   await expect(page.locator('a.lvl.daily')).toHaveCount(3); // reto diario, carrera y editor (fase 28)
   await expect(page.locator('#lcard h2')).toHaveText('Elige un trabajo');
@@ -67,7 +67,7 @@ test('ir a un nivel desde el menú no recarga la página', async ({ page }) => {
   await expect(page.locator('#l-start')).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { marca?: number }).marca)).toBe(1);
   await page.goBack();
-  await expect(page.locator(JOBS)).toHaveCount(28);
+  await expect(page.locator(JOBS)).toHaveCount(29);
   expect(log).toEqual([]);
 });
 
@@ -117,6 +117,29 @@ test('prueba libre en tándem: dos grúas y Tab cambia de grúa', async ({ page 
   const title = await page.locator('#data .title').innerText();
   await page.keyboard.press('Tab');
   await expect(page.locator('#data .title')).not.toHaveText(title);
+  expect(log).toEqual([]);
+});
+
+test('tándem para dos (fase 30): pantalla dividida, Tab no cambia de grúa y el mando 2 es del jugador 2', async ({ page }) => {
+  const log = watchConsole(page);
+  // un mando simulado: con uno solo es del jugador 2 (el jugador 1 usa el teclado)
+  await page.addInitScript(() => {
+    const pad = { id: 'Mando de prueba', connected: true, index: 0, axes: [0, 0, 0, 0], mapping: 'standard', timestamp: 0,
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0, touched: false })) };
+    (window as unknown as { __pad: typeof pad }).__pad = pad;
+    navigator.getGamepads = () => [pad as unknown as Gamepad];
+  });
+  await open(page, 'tandem=1&coop=1');
+  await ready(page);
+  await expect(page.locator('.coop-half')).toHaveCount(2);
+  await expect(page.locator('.coop-half b').nth(1)).toContainText('Jugador 2');
+  const title = await page.locator('#data .title').innerText();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#data .title')).toHaveText(title);
+  // botón Y del mando 2: cambia la cámara de su mitad (el aviso lo dice)
+  await page.evaluate(() => { (window as unknown as { __pad: { buttons: { pressed: boolean; value: number }[] } }).__pad.buttons[3] = { pressed: true, value: 1 }; });
+  await expect(page.locator('#msg')).toContainText('Jugador 2');
+  await page.evaluate(() => { (window as unknown as { __pad: { buttons: { pressed: boolean; value: number }[] } }).__pad.buttons[3] = { pressed: false, value: 0 }; });
   expect(log).toEqual([]);
 });
 
@@ -298,4 +321,74 @@ test('editor (fase 28): poner una caja, probar la obra por su enlace; una repeti
   await expect(page.locator('.replay-note')).toBeVisible();
   await expect(page.locator('#lcard h2')).toHaveText('Fin de la repetición', { timeout: 30_000 });
   expect(log).toEqual([]);
+});
+
+test('idioma (fase 29): en inglés sin textos en español; el selector cambia a español y se guarda', async ({ page }) => {
+  const log = watchConsole(page);
+  const SPANISH = /[áéíóúñ¿¡]|\b(el|la|los|las|de|que|con|para|una|por|sin|grúa|carga|pluma|gancho|nivel|obra|zona)\b/i;
+  const spanishLines = () => page.evaluate((src) => {
+    const re = new RegExp(src, 'i');
+    return document.body.innerText.split('\n').filter((l) => re.test(l) && l.trim() !== 'Español');
+  }, SPANISH.source);
+  await open(page, 'idioma=en');
+  await ready(page);
+  await expect(page.locator('#lcard h2')).toHaveText('Choose a job');
+  expect(await spanishLines()).toEqual([]);
+  // un nivel: ficha y HUD
+  await page.locator(JOBS).first().click();
+  await expect(page.locator('#lcard h2')).toHaveText('Container yard');
+  expect(await spanishLines()).toEqual([]);
+  // cambiar a español recarga la página y queda guardado
+  await page.locator('#lang').selectOption('es');
+  await page.waitForURL((u) => !u.search.includes('idioma'));
+  await ready(page);
+  await expect(page.locator('#lcard h2')).toHaveText('Patio de contenedores');
+  expect(await page.evaluate(() => localStorage.getItem('gruas-idioma'))).toBe('es');
+  expect(log).toEqual([]);
+});
+
+test.describe('celular (fase 32)', () => {
+  test.use({ viewport: { width: 812, height: 375 }, hasTouch: true, isMobile: true });
+
+  test('pantalla táctil: los mandos salen solos al empezar el turno y la palanca derecha baja el gancho', async ({ page }) => {
+    const log = watchConsole(page);
+    await open(page, 'nivel=1');
+    await ready(page);
+    await expect(page.locator('.touch')).toBeHidden(); // en la ficha no
+    await page.locator('#l-start').click();
+    await expect(page.locator('.touch')).toBeVisible();
+    await expect(page.locator('.keys')).toBeHidden();
+    const cable = async () => Number((await page.locator('#data').innerText()).match(/Cable ([\d,]+) m/)![1].replace(',', '.'));
+    const c0 = await cable();
+    const b = (await page.locator('.stick.sr').boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height - 5, { steps: 4 });
+    await expect.poll(cable).toBeGreaterThan(c0 + 0.3);
+    await page.mouse.up();
+    expect(log).toEqual([]);
+  });
+});
+
+test.describe('sin internet (fase 32)', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('después de abrirlo una vez, el menú y un nivel cargan sin red', async ({ page, context }) => {
+    await open(page);
+    await ready(page);
+    // el service worker guardó todos los archivos
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await expect.poll(() => page.evaluate(async () => {
+      const k = (await caches.keys()).find((n) => n.startsWith('gruas-'));
+      return k ? (await (await caches.open(k)).keys()).length : 0;
+    })).toBeGreaterThan(10);
+    await context.setOffline(true);
+    await page.reload();
+    await ready(page);
+    await expect(page.locator('#lcard h2')).toHaveText('Elige un trabajo');
+    await page.goto('./?nivel=1&calidad=bajo');
+    await ready(page);
+    await expect(page.locator('#lcard h2')).toHaveText('Patio de contenedores');
+    await context.setOffline(false);
+  });
 });

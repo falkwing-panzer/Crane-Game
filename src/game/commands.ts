@@ -2,7 +2,7 @@ import { toggleOutriggers } from '../crane/ops';
 import { outriggersLocked, toggleBallast, toggleMount, toggleYGuy } from '../crane/assembly';
 import type { Cmd } from './record';
 import { inZone } from '../levels/setup';
-import type { Session } from './session';
+import type { Session, Unit } from './session';
 import { t } from '../i18n';
 
 const m = t.msg;
@@ -18,14 +18,16 @@ export function ballastDelivered(ses: Session) {
   return !!z && phys.loads.filter((l) => l.kind === 'ballast').every((l) => { const p = phys.placed(l); return !!p && inZone(p, z); });
 }
 
-export function runCommand(ses: Session, cmd: Cmd) {
+/** `u`: la grúa a la que va (fase 30: la del jugador 2 en el cooperativo); por defecto, la que se maneja */
+export function runCommand(ses: Session, cmd: Cmd, u: Unit = ses.act) {
   const { bus, L, multi } = ses;
-  const say = (text: string, s?: number) => bus.emit('say', { text, s });
+  const say = (text: string, s?: number) => bus.emit('say', { text, s, unit: u.i });
   if (cmd === 'switch') {
-    if (!multi) return;
+    // en el cooperativo cada jugador tiene su grúa
+    if (!multi || ses.coop) return;
     const u = ses.switchUnit();
     bus.emit('switch', { unit: u.i });
-    say(m.switched(u.T.name, ses.tipped()), 2);
+    bus.emit('say', { text: m.switched(u.T.name, ses.tipped()), s: 2 });
     return;
   }
   if (cmd === 'bypass') {
@@ -39,20 +41,20 @@ export function runCommand(ses: Session, cmd: Cmd) {
     if (ses.L?.checklist) { ses.run.checked = 1; say(m.checkDone, 2); }
     return;
   }
-  if (!ses.live()) return;
-  const { T, S, C, phys, pose, jibOk } = ses.act;
+  if (!ses.running || ses.tipped(u)) return;
+  const { T, S, C, phys, pose, jibOk } = u;
   switch (cmd) {
     case 'hook': say(phys.toggleHook()); break;
     // X es una ayuda de prueba: solo en la prueba libre
     case 'reset': say(L ? m.noReset : phys.resetLoads()); break;
     case 'outriggers':
-      say(toggleOutriggers(T, C, S, { loadHanging: ses.hanging(), padsBlocked: phys.padsBlocked(S), locked: outriggersLocked(S) }), 1.8);
+      say(toggleOutriggers(T, C, S, { loadHanging: ses.hanging(u), padsBlocked: phys.padsBlocked(S), locked: outriggersLocked(S) }), 1.8);
       break;
     case 'ballast':
       // fase 24: el lastre tiene que estar entregado en su zona (lo descarga la grúa auxiliar)
       if (L?.ballastZone && !S.cwT && !ballastDelivered(ses)) { say(m.ballastMissing, 3); return; }
-      say(toggleBallast(T, S, { loadHanging: ses.hanging(), tailBlocked: phys.tailBlocked(S, S.slew, 1) }), 1.8); break;
-    case 'yguy': say(toggleYGuy(T, S, { loadHanging: ses.hanging() }), 2.2); break;
+      say(toggleBallast(T, S, { loadHanging: ses.hanging(u), tailBlocked: phys.tailBlocked(S, S.slew, 1) }), 1.8); break;
+    case 'yguy': say(toggleYGuy(T, S, { loadHanging: ses.hanging(u) }), 2.2); break;
     case 'mount':
       if (phys.tied) { say(m.untieFirst, 2); return; }
       if (T.jibDef && !jibOk) { say(multi ? m.noJibTandem : m.noJib, 2); return; }

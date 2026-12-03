@@ -34,6 +34,12 @@ export function bindCommands(ses: Session, game: GameStep, input: Input, view: P
   input.onMount = push('mount');
   input.onBypass = push('bypass');
   input.onSwitch = push('switch');
+  // fase 30: el mando del jugador 2 en el tándem cooperativo (su grúa; Y cambia la cámara de su mitad)
+  input.onP2 = (a) => {
+    if (paused()) return;
+    if (a === 'view') { const s = view.cycle2(); if (s) say(s, 1.5); return; }
+    if (a !== 'switch') game.push2(a);
+  };
   input.onMute = () => {
     settings.sonido = sound.toggle();
     saveSettings(settings);

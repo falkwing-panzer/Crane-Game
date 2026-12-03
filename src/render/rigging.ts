@@ -1,3 +1,4 @@
+import { nloc, dtext } from '../i18n';
 import * as THREE from 'three';
 import { lit, type LitMat } from './models/materials';
 import type { CraneSpec } from '../crane/cranes';
@@ -289,9 +290,9 @@ function labelTexture(label: string, mass: number, color: string) {
   g.fillStyle = '#f4f1e8';
   g.textAlign = 'center';
   g.font = 'bold 22px sans-serif';
-  g.fillText(label, 64, 56, 116);
+  g.fillText(dtext(label), 64, 56, 116);
   g.font = 'bold 20px sans-serif';
-  g.fillText(`${mass.toLocaleString('es')} t`, 64, 86);
+  g.fillText(`${nloc(mass)} t`, 64, 86);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -311,7 +312,7 @@ function crateTexture(mass: number) {
   g.fillStyle = '#f4e7c8';
   g.font = 'bold 30px sans-serif';
   g.textAlign = 'center';
-  g.fillText(`${mass.toLocaleString('es')} t`, 64, 50);
+  g.fillText(`${nloc(mass)} t`, 64, 50);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;

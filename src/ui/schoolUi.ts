@@ -4,7 +4,7 @@ import { loadLicenses, type Family } from '../game/licenses';
 import { loadRecords } from './levelUi';
 import { stickyParams } from './settings';
 import { keyLabel, activeKeys, withKeys, type Action } from './keys';
-import { t } from '../i18n';
+import { t, num } from '../i18n';
 
 const ts = t.school;
 
@@ -72,7 +72,7 @@ export class SchoolPanel {
   wind(v: number) {
     if (!this.lesson.site.wind[0] && !this.lesson.site.wind[1]) return;
     const w = this.el.querySelector<HTMLElement>('.wind');
-    const txt = ` · ${ts.wind(v.toFixed(1).replace('.', ','))}`;
+    const txt = ` · ${ts.wind(num(v, 1))}`;
     if (w && w.textContent !== txt) w.textContent = txt;
   }
 

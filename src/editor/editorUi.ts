@@ -1,5 +1,5 @@
 import { CRANES, bodyHalf, type CraneId } from '../crane/cranes';
-import { t } from '../i18n';
+import { t, dtext } from '../i18n';
 import { BOX_KINDS, CRATE_KINDS, EDITOR_CRANES, ENVS, sanitizeLevel } from '../levels/custom';
 import { KIND_COL } from '../levels/levels';
 import { cached, pack } from '../share/codec';
@@ -70,8 +70,8 @@ export function showEditor(lui: LevelUi, go: (url: string) => void, initial: str
     for (const z of doc.zones) rect(z, 'rgba(90,200,120,0.15)', '#5ac878');
     g.setLineDash([]);
     g.font = '11px system-ui'; g.textAlign = 'center';
-    for (const z of doc.zones) { g.fillStyle = '#8fe0a5'; g.fillText(`${z.label}${z.y ? ` +${z.y}` : ''}`, P(z.x), P(z.z - z.d / 2) - 3); }
-    for (const c of doc.crates) { rect(c, c.color, '#f2f4f6'); g.fillStyle = '#f2f4f6'; g.fillText(`${c.label} ${c.m} t`, P(c.x), P(c.z + c.d / 2) + 11); }
+    for (const z of doc.zones) { g.fillStyle = '#8fe0a5'; g.fillText(`${dtext(z.label)}${z.y ? ` +${z.y}` : ''}`, P(z.x), P(z.z - z.d / 2) - 3); }
+    for (const c of doc.crates) { rect(c, c.color, '#f2f4f6'); g.fillStyle = '#f2f4f6'; g.fillText(`${dtext(c.label)} ${c.m} t`, P(c.x), P(c.z + c.d / 2) + 11); }
     for (const l of doc.lines ?? []) {
       g.strokeStyle = 'rgba(255,90,70,0.35)'; g.lineWidth = Math.max(2, 2 * l.clear * k);
       g.beginPath(); g.moveTo(P(l.a[0]), P(l.a[1])); g.lineTo(P(l.b[0]), P(l.b[1])); g.stroke();

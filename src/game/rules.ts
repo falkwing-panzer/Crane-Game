@@ -14,7 +14,7 @@ import { axleLoad } from '../crane/axles';
 import { active, capFactor, gustAt, gustWarnings, starting, LEAK_RATE, LEAK_T, STORM_ANG, STORM_GRACE } from '../levels/events';
 import type { Session } from './session';
 
-import { t } from '../i18n';
+import { t, dtext } from '../i18n';
 
 const deg = (r: number) => Math.round((r * 180) / Math.PI);
 const tr = t.rules;
@@ -136,7 +136,7 @@ export class LevelRules {
     if (run.wlT === 0) ses.bus.emit('say', { text: tr.windLimit(run.wind, lim.v), s: 2.5 });
     run.wlT += dt;
     if (run.wlT > WIND_LIMIT_T) {
-      this.finish({ title: tr.windLimitTitle, text: tr.windLimitFail(u.phys.attached!.label, lim.v) });
+      this.finish({ title: tr.windLimitTitle, text: tr.windLimitFail(dtext(u.phys.attached!.label), lim.v) });
       return false;
     }
     return true;

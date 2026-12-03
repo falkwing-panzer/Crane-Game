@@ -1,5 +1,5 @@
-// Textos de la interfaz en español (fase 14). Para traducir: copiar este archivo como en.ts con el tipo `Lang`
-// (`export const en: Lang = { … }`) y elegirlo en i18n/index.ts. TypeScript avisa si falta un texto.
+// Textos de la interfaz en español (fase 14). Fase 29: en.ts tiene los mismos en inglés (tipo `Lang`: TypeScript
+// avisa si falta un texto). Los textos de los datos se traducen con `dtext()` (i18n/index.ts y data.en.ts).
 //
 // {acción} dentro de un texto es la tecla de esa acción (`ui/keys.ts`): al mostrarlo se cambia por la tecla que
 // tenga asignada el jugador, p. ej. "Recoge los estabilizadores para conducir ({outriggers})" → "… O" (con la tecla por defecto).
@@ -722,6 +722,7 @@ export const es = {
     fine: (what: string) => `Multa: ${what}`,
     total: 'Total',
     eur: (v: number) => eurs(v),
+    fines: { bumps: 'golpes', hard: 'aterrizajes duros', prox: 'alarmas de línea', excl: 'carga sobre personas', skips: 'izajes sin lista', late: 'retraso de camiones (s)', failed: 'contrato fallado' } as Record<string, string>,
   },
 
   /** Editor de obras y repeticiones (fase 28) */
@@ -859,6 +860,27 @@ export const es = {
       puenteado: ['Así no', 'Vuelca con el LMI puenteado.'],
       amarre: ['De viaje', 'Conduce 1 km con el gancho amarrado al frente.'],
     } as Record<string, [string, string]>,
+  },
+  /** Fase 30: tándem cooperativo */
+  coop: {
+    p1: (name: string) => `Jugador 1 · ${name}`,
+    p2: (name: string) => `Jugador 2 · ${name}`,
+    noPad: 'Jugador 2: conecta un mando y pulsa un botón',
+    p2cam: (mode: string) => `Jugador 2 · ${mode}`,
+    menu: 'Tándem para dos',
+    menuText: 'dos jugadores en el mismo ordenador: teclado y mando, o dos mandos',
+    btn: 'Dos jugadores',
+    help: 'Tándem para dos: el jugador 1 maneja la grúa de la izquierda con el teclado (o el primer mando); el jugador 2, la de la derecha con un mando (con dos mandos, el segundo). Y del mando 2 cambia su cámara.',
+  },
+  /** Fase 32: mandos táctiles */
+  touch: {
+    left: 'giro · pluma', leftDrive: 'marcha · dirección', right: 'cable · telescopio',
+    drive: '🚚 Conducir', fine: 'Fino', more: '⋯ Más', hook: 'Gancho', outriggers: 'Estabiliz.', view: 'Cámara',
+    extra: { ballast: 'Lastre', yguy: 'Y-guy', mount: 'Montaje', chart: 'Tabla de cargas', switch: 'Cambiar de grúa', help: 'Ayuda' } as Record<string, string>,
+  },
+  /** Fase 29: selector de idioma */
+  lang: {
+    label: 'Idioma',
   },
 };
 

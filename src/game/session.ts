@@ -112,6 +112,8 @@ export interface SessionDef {
   career?: boolean;
   /** Fase 28: editor de obras (?editor=1, o ?editor=código para editar una) */
   editor?: string | null;
+  /** Fase 30: tándem cooperativo (?coop=1 con dos grúas): el jugador 2 maneja la otra grúa con un mando */
+  coop?: boolean;
   /** Fase 28: repetición de un turno (la monta la app con las entradas grabadas) */
   replay?: { rec: unknown[]; head: string } | null;
 }
@@ -184,7 +186,8 @@ export function sessionDef(search: string): SessionDef {
   const ids: CraneId[] = L?.tandem ? [L.tandem.main.id, L.tandem.tail.id] : L?.crew ? L.crew.map((c) => c.id) : freeTandem ? [...TANDEM_IDS]
     : school ? [lessonByN(school)!.crane ?? SCHOOL_CRANE]
     : [L ? (q && L.cranes.includes(q) ? q : L.rec) : q && MENU_IDS.includes(q) ? q : 'medium'];
-  return { nivel, li, L, freeTandem, tandem, showMenu, school, ids, job, career, editor };
+  const coop = tandem && params.has('coop');
+  return { nivel, li, L, freeTandem, tandem, showMenu, school, ids, job, career, editor, coop };
 }
 
 /** Suelo bajo el chasis en su sitio (gy, gb, gc, gspread de CraneState) */
@@ -208,6 +211,8 @@ export class Session {
   sch: SchoolState | null;
   readonly units: Unit[] = [];
   readonly multi: boolean;
+  /** Fase 30: dos jugadores, uno por grúa (sin Tab) */
+  readonly coop: boolean;
   /** Decorado de fondo (fase 17); lo dibuja el Presenter */
   readonly decor: Decor;
   /** Terreno (fase 18): plano en los niveles; meseta de prueba en la prueba libre; colinas del horizonte */
@@ -282,6 +287,7 @@ export class Session {
     this.units.forEach((u, i) => { u.rig = new Rigging(scene, u.phys, u.T, i === 0); });
     this.act = this.units[0];
     this.multi = this.units.length > 1;
+    this.coop = this.multi && !!def.coop;
     // niveles y lecciones empiezan en pausa (ficha o presentación de la lección)
     this.running = !site && !def.showMenu;
   }

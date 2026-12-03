@@ -11,7 +11,7 @@ import { EXAMS } from '../school/lessons';
 import { loadJobRecords } from './progress';
 import { todayUTC } from '../levels/generate';
 import { stickyParams } from './settings';
-import { t } from '../i18n';
+import { t, num, dtext } from '../i18n';
 import { withKeys } from './keys';
 import { loadSchool, schoolMenu } from './schoolUi';
 import { PlanView } from './planView';
@@ -59,7 +59,7 @@ export const fmt = (t: number) => `${String(Math.floor(t / 60)).padStart(2, '0')
  * cámaras 3D. Los datos de LEVELS no se tocan (la prueba los compara con el HTML).
  */
 export const TEXT_3D: Record<string, string> = tl.text3d;
-const text3d = (s: string) => withKeys(TEXT_3D[s] ?? s);
+const text3d = (s: string) => withKeys(TEXT_3D[s] ?? dtext(s));
 
 /** Tándem (fase 10): las dos grúas ya están colocadas y montadas; no se eligen */
 /** Lo que el resumen necesita del turno (Run) */
@@ -71,12 +71,12 @@ export interface LiftStats { maxLmi: number; peakLabel: string; peakMass: number
  */
 export function liftHtml(r: { maxLmi: number } & Partial<LiftStats>, tandem: boolean, withLmi = false) {
   if (!r.peakLabel) return '';
-  const f = (v: number) => v.toFixed(1).replace('.', ',');
+  const f = (v: number) => num(v, 1);
   return `<div class="eyebrow">${tl.liftHead}</div><div class="stats">` +
     (withLmi ? `<span>${tl.maxLmi}</span><b>${Math.round(r.maxLmi * 100)} %</b>` : '') +
-    `<span>${tl.peakAt}</span><b>${tl.peak(r.peakLabel, f(r.peakMass ?? 0), f(r.peakR ?? 0), tandem ? r.peakCrane ?? '' : '')}</b>` +
-    `<span>${tl.maxR}</span><b>${tl.maxRVal(f(r.maxR ?? 0), r.maxRLabel ?? '')}</b>` +
-    `<span>${tl.heavy}</span><b>${tl.heavyVal(r.heavyLabel ?? '', f(r.heavy ?? 0))}</b></div>`;
+    `<span>${tl.peakAt}</span><b>${tl.peak(dtext(r.peakLabel), f(r.peakMass ?? 0), f(r.peakR ?? 0), tandem ? r.peakCrane ?? '' : '')}</b>` +
+    `<span>${tl.maxR}</span><b>${tl.maxRVal(f(r.maxR ?? 0), dtext(r.maxRLabel ?? ''))}</b>` +
+    `<span>${tl.heavy}</span><b>${tl.heavyVal(dtext(r.heavyLabel ?? ''), f(r.heavy ?? 0))}</b></div>`;
 }
 
 function tandemCranes(L: Level) {
@@ -96,7 +96,7 @@ function jobHead(job: Job, L: Level, r?: { stars: number; time: number }) {
 }
 
 function jobBrief(_job: Job, L: Level) {
-  return L.brief ? withKeys(L.brief) : t.daily.brief(L.crates.length, CRANES[L.rec].name);
+  return L.brief ? withKeys(dtext(L.brief)) : t.daily.brief(L.crates.length, CRANES[L.rec].name);
 }
 
 /** URL del examen de una familia (tándem: el nivel 13) */
@@ -109,7 +109,7 @@ export function examUrl(f: string) {
 function crewCranes(L: Level) {
   return `<div class="eyebrow">${withKeys(t.levels.crewHead)}</div><div class="cranes">${L.crew!.map((c) => {
     const s = CRANES[c.id];
-    return `<div class="copt" aria-pressed="true"><small>${s.size}</small><b>${s.name}</b><small>${tl.maxT(s.structMax)}</small><em>${s.note}</em></div>`;
+    return `<div class="copt" aria-pressed="true"><small>${dtext(s.size)}</small><b>${s.name}</b><small>${tl.maxT(s.structMax)}</small><em>${dtext(s.note)}</em></div>`;
   }).join('')}</div>`;
 }
 
@@ -204,13 +204,14 @@ export class LevelUi {
         const r = rec[i];
         if (!levelOpen(L, lic, this.unlockAll)) {
           const f = t.license.names[missingFor(L)];
-          return `<a class="lvl locked" href="${examUrl(missingFor(L))}"><small>${i + 1} · ${L.type}</small><b>${L.name}</b><small>${t.license.locked(f)}</small></a>`;
+          return `<a class="lvl locked" href="${examUrl(missingFor(L))}"><small>${i + 1} · ${dtext(L.type)}</small><b>${dtext(L.name)}</b><small>${t.license.locked(f)}</small></a>`;
         }
-        return `<a class="lvl" href="${levelUrl(i + 1)}"><small>${i + 1} · ${L.type}</small><b>${L.name}</b>
+        return `<a class="lvl" href="${levelUrl(i + 1)}"><small>${i + 1} · ${dtext(L.type)}</small><b>${dtext(L.name)}</b>
           <span class="stars">${starText(r?.stars ?? 0)}${medalHtml(sm[i])}</span><small>${r ? tl.record(fmt(r.time)) : tl.par(fmt(L.par))}</small></a>`;
       }).join('')}
       <a class="lvl free" href="${levelUrl(0)}"><small>${tl.noGoal}</small><b>${tl.free}</b><small>${tl.freeText}</small></a>
-      <a class="lvl free" href="${homeUrl({ tandem: '1' })}"><small>${tl.noGoal}</small><b>${tl.freeTandem}</b><small>${tl.freeTandemText}</small></a></div>
+      <a class="lvl free" href="${homeUrl({ tandem: '1' })}"><small>${tl.noGoal}</small><b>${tl.freeTandem}</b><small>${tl.freeTandemText}</small></a>
+      <a class="lvl free" href="${homeUrl({ tandem: '1', coop: '1' })}"><small>${tl.noGoal}</small><b>${t.coop.menu}</b><small>${t.coop.menuText}</small></a></div>
       <div class="row"><button class="btn" id="l-progress">${t.progress.menuBtn}</button></div>`);
     this.card.querySelector<HTMLButtonElement>('#l-progress')!.onclick = () => this.progress();
   }
@@ -230,19 +231,19 @@ export class LevelUi {
   brief(i: number, current: CraneId, onPick: (id: CraneId) => void, onStart: () => void, cont?: { t: number; crane: string; go: () => void }) {
     const L = this.lvl(i), r = this.rec(i), job = this.job, lic = this.lic();
     const list = Object.values(CRANES).sort((a, b) => a.structMax - b.structMax);
-    this.show(`<div class="eyebrow"><span class="tag">${L.type}</span>${job ? jobHead(job, L, r) : tl.briefHead(i + 1, LEVELS.length, L.wind[0], fmt(L.par), L.time ? fmt(L.time) : null, r ? ` · ${tl.record(fmt(r.time))} ${starText(r.stars)}` : '')}</div>
-      <h2>${L.name}</h2><p>${job ? jobBrief(job, L) : text3d(L.brief)}</p>${job?.note ? `<p class="rec">${job.note}</p>` : ''}${job?.rival ? `<p class="rec">${t.daily.rival(fmt(job.rival))}</p><p class="dim">${t.daily.rivalNote}</p>` : ''}
+    this.show(`<div class="eyebrow"><span class="tag">${dtext(L.type)}</span>${job ? jobHead(job, L, r) : tl.briefHead(i + 1, LEVELS.length, L.wind[0], fmt(L.par), L.time ? fmt(L.time) : null, r ? ` · ${tl.record(fmt(r.time))} ${starText(r.stars)}` : '')}</div>
+      <h2>${dtext(L.name)}</h2><p>${job ? jobBrief(job, L) : text3d(L.brief)}</p>${job?.note ? `<p class="rec">${job.note}</p>` : ''}${job?.rival ? `<p class="rec">${t.daily.rival(fmt(job.rival))}</p><p class="dim">${t.daily.rivalNote}</p>` : ''}
       <ul>${(L.tips.length ? L.tips : [t.daily.tip1, t.daily.tip2]).map((t) => `<li>${text3d(t)}</li>`).join('')}</ul>
       ${L.tandem ? tandemCranes(L) : L.crew ? crewCranes(L) : `<div class="eyebrow">${tl.pick}</div>
       <div class="cranes">${list.map((c) => {
         const allowed = L.cranes.includes(c.id as CraneId), lok = craneOk(c.id as CraneId, lic, this.unlockAll), ok = allowed && lok;
         const boom = c.boom.min === c.boom.max ? tl.boomFixed(c.boom.min) : tl.boomRange(c.boom.min, c.boom.max);
-        const why = !allowed ? L.why[c.id as CraneId] || (c.structMax >= 300 ? tl.tooBig : tl.tooSmall) : t.license.noLicense(t.license.names[familyOf(c.id)]);
+        const why = !allowed ? dtext(L.why[c.id as CraneId] ?? '') || (c.structMax >= 300 ? tl.tooBig : tl.tooSmall) : t.license.noLicense(t.license.names[familyOf(c.id)]);
         return `<button class="copt" data-c="${c.id}" aria-pressed="${c.id === current}" ${ok ? '' : 'disabled'}>
-          <small>${c.size}${c.id === L.rec ? tl.recommended : ''}</small><b>${c.name}</b>
-          <small>${tl.craneLine(c.structMax, boom)}</small><em class="${ok ? '' : 'why'}">${ok ? c.note : why}</em></button>`;
+          <small>${dtext(c.size)}${c.id === L.rec ? tl.recommended : ''}</small><b>${c.name}</b>
+          <small>${tl.craneLine(c.structMax, boom)}</small><em class="${ok ? '' : 'why'}">${ok ? dtext(c.note) : why}</em></button>`;
       }).join('')}</div>`}
-      <div class="row"><a class="btn" href="${homeUrl()}">${tl.menuBtn}</a>${job?.kind === 'obra' ? `<a class="btn" href="${location.pathname}?editor=${job.url.slice('?obra='.length)}">${t.editor.edit}</a>` : ''}${L.tandem || L.crew ? '' : `<button class="btn" id="l-plan">${t.plan.open}</button>`}${cont ? `<button class="btn" id="l-cont">${tl.cont(fmt(cont.t), cont.crane)}</button>` : ''}<button class="btn primary" id="l-start">${tl.start}</button></div>`);
+      <div class="row"><a class="btn" href="${homeUrl()}">${tl.menuBtn}</a>${job?.kind === 'obra' ? `<a class="btn" href="${location.pathname}?editor=${job.url.slice('?obra='.length)}">${t.editor.edit}</a>` : ''}${L.tandem || L.crew ? '' : `<button class="btn" id="l-plan">${t.plan.open}</button>`}${cont ? `<button class="btn" id="l-cont">${tl.cont(fmt(cont.t), cont.crane)}</button>` : ''}${L.tandem && !job && !new URLSearchParams(location.search).has('coop') ? `<a class="btn" href="${levelUrl(i + 1)}&coop=1">${t.coop.btn}</a>` : ''}<button class="btn primary" id="l-start">${tl.start}</button></div>`);
     const cb = this.card.querySelector<HTMLButtonElement>('#l-cont');
     if (cb && cont) cb.onclick = () => { this.close(); cont.go(); };
     this.card.querySelectorAll<HTMLButtonElement>('.copt').forEach((b) => {
@@ -267,8 +268,8 @@ export class LevelUi {
     const key = `${i}|${crane}`;
     let g = this.ghosts.get(key);
     if (!g) this.ghosts.set(key, g = { ...home });
-    this.show(`<div class="eyebrow"><span class="tag">${L.type}</span>${this.job ? this.job.head : tl.clockHead(i + 1, L.name)}</div>
-      <h2>${t.plan.title(L.name, T.name)}</h2><div class="plan"></div>
+    this.show(`<div class="eyebrow"><span class="tag">${dtext(L.type)}</span>${this.job ? this.job.head : tl.clockHead(i + 1, dtext(L.name))}</div>
+      <h2>${t.plan.title(dtext(L.name), T.name)}</h2><div class="plan"></div>
       <div class="row"><button class="btn" id="p-back">${t.plan.back}</button><button class="btn primary" id="p-start">${tl.start}</button></div>`);
     this.planView?.dispose();
     this.planView = new PlanView(this.card.querySelector('.plan')!, T, L, g, home);
@@ -297,7 +298,7 @@ export class LevelUi {
   won(i: number, crane: string, res: { t: number; hard: number; bumps: number; prox: number; maxLmi: number; excl?: number; skips?: number } & Partial<LiftStats>, record: boolean,
     smooth?: SmoothScore | null, smoothBest = false) {
     const L = this.lvl(i), n = stars(L, res), job = this.job, next = !job && i + 1 < LEVELS.length;
-    this.show(`<div class="eyebrow">${job ? `${job.head} · ${crane}` : tl.won(i + 1, crane)}</div><h2 class="okh">${L.name}</h2>
+    this.show(`<div class="eyebrow">${job ? `${job.head} · ${crane}` : tl.won(i + 1, crane)}</div><h2 class="okh">${dtext(L.name)}</h2>
       <div class="stars big">${starText(n)}</div>${record ? `<p class="rec">${tl.newRecord}</p>` : ''}
       <div class="stats"><span>${tl.time(fmt(L.par))}</span><b>${fmt(res.t)}</b><span>${tl.hard}</span><b>${res.hard}</b>
       <span>${tl.bumps}</span><b>${res.bumps}</b><span>${tl.prox}</span><b>${res.prox}</b>${L.workers ? `<span>${t.rigger.excl}</span><b>${res.excl ?? 0}</b>` : ''}${L.checklist ? `<span>${t.rigger.skips}</span><b>${res.skips ?? 0}</b>` : ''}<span>${tl.maxLmi}</span><b>${Math.round(res.maxLmi * 100)} %</b></div>${smoothHtml(smooth, smoothBest)}${liftHtml(res, !!L.tandem)}
@@ -337,7 +338,7 @@ export class LevelUi {
     this.clock.hidden = !L;
     if (!L) return;
     const left = L.time ? Math.max(0, L.time - t) : 0;
-    const f = (v: number) => v.toFixed(1).replace('.', ',');
+    const f = (v: number) => num(v, 1);
     let extra = '';
     if (info && (L.wind[0] || L.wind[1])) {
       extra += !Number.isFinite(info.wind) ? `<span class="bad">${tl.windNone}</span> ` : `<span class="${info.wind > 7 ? 'warn' : ''}">${tl.wind(f(info.wind))} ` +
@@ -346,7 +347,7 @@ export class LevelUi {
     if (info && L.lines?.length && Number.isFinite(info.lineD)) {
       extra += `${extra ? ' · ' : ''}<span class="${info.lineD < 0 ? 'bad' : info.lineD < 2 ? 'bad blink' : ''}">${tl.line(f(Math.max(0, info.lineD)))}</span>`;
     }
-    this.clockText.innerHTML = `<small>${this.job ? `${this.job.head} · ${L.name}` : tl.clockHead(n, L.name)}</small><br><b class="${L.time && left < 30 ? 'bad' : ''}">${L.time ? tl.left(fmt(left)) : fmt(t)}</b>` +
+    this.clockText.innerHTML = `<small>${this.job ? `${this.job.head} · ${dtext(L.name)}` : tl.clockHead(n, dtext(L.name))}</small><br><b class="${L.time && left < 30 ? 'bad' : ''}">${L.time ? tl.left(fmt(left)) : fmt(t)}</b>` +
       `<small> · ${tl.par(fmt(L.par))}</small>${extra ? `<br>${extra}` : ''}`;
   }
 }
