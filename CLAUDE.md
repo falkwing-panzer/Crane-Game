@@ -312,6 +312,11 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   capítulos sobre niveles que ya existen, de la City 25 a la LR 3000, con diálogo antes y después (Seguir / Saltar).
   Personajes: Marta (la dueña), Ernesto (el capataz), Lucía (la ingeniera) y Pablo (el cliente con prisa). Pruebas en
   `career/story.test.ts`. **Revisar el guion con Jesús** (`t.story` en `i18n/es.ts`).
+- **Fase 39** (distribución): `npm run zip` (zip de dist/ para itch.io, sin dependencias; la acción lo deja como
+  artefacto `grua-itch` en cada push a main), capturas para la página (`scripts/capturas.mjs`, `docs/capturas/`),
+  galería de obras de la comunidad (`?galeria=1`, `src/share/gallery.ts`) y `docs/DISTRIBUCION.md` (itch.io paso a
+  paso, descripción, Tauri y lo que cuesta Steam, y las preguntas de las fases 36, 40 y 41). **Tauri no se instaló**
+  (Rust y herramientas en la laptop, y la firma: decisión de Jesús). Pruebas en `share/gallery.test.ts`.
 
 ### Mapa del código
 - `src/crane/cranes.ts`: `CRANES` (las 11 grúas; el literal se copió tal cual de la referencia y una prueba lo compara),
@@ -1471,12 +1476,12 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   demás casos, iguales.
 
 ### Pendientes
-- **Bloque C en marcha** (Jesús pidió hacerlo entero con total autonomía y parar si se acaba el contexto): hechas la
-  33 y la 34 en la rama `fase-33` (sobre `fase-32`, que es el PR #38, abierto; nada de la 33 ni de la 34 subido).
-  Jesús pidió (2 dic.) hacer el bloque entero; si se acaba el límite de uso, parar y retomarlo hacia las 4:00.
-  Siguiente: 35 (rescates; la torre fija necesita sus medidas), 37 (nieve, radio, modo
-  foto), 38 (guion de la historia), 39 (zip para itch.io y galería; las cuentas, Tauri y Steam necesitan a Jesús).
-  36, 40 y 41 necesitan datos, gafas o servidor: dejar las preguntas.
+- **Bloque C hecho** (salvo lo que necesita a Jesús), todo en la rama `fase-33` (sobre `fase-32`, que es el PR #38,
+  abierto; **nada del bloque C subido**): 33, 34 (con los ramales), 35, 37, 38 y 39. Faltan sus decisiones o datos:
+  36 (medidas y tablas de cargas de las máquinas nuevas), 40 (gafas VR y medir fps), 41 (servidor de señalización y
+  cuenta), Tauri/Steam (instalar Rust, firma, cuenta de Steamworks) y crear la cuenta y la página de itch.io (guía en
+  `docs/DISTRIBUCION.md`). Revisar con él: guion de la historia, medidas de la grúa torre y valores del juego de las
+  fases 33–37 (ver Decisiones).
 - Rapier: si una versión nueva da las fuerzas de las juntas, cambiar la tensión medida por la real (comparando antes).
 - Posible mejora de carga: el `.wasm` empieza a bajar cuando ya llegó `app.js` (no se puede precargar desde
   `index.html` porque su nombre lleva hash).

@@ -202,7 +202,8 @@ export class LevelUi {
         <span class="stars">${starText(dr?.stars ?? 0)}</span><small>${t.daily.today(dr ? fmt(dr.time) : null)}</small></a>`
         : `<a class="lvl daily locked" href="${examUrl('ruedas')}"><small>${t.daily.head(today)}</small><b>${t.daily.menu}</b><small>${t.license.locked(t.license.names.ruedas)}</small></a>`}
         <a class="lvl daily" href="${location.pathname}?carrera=1"><small>${t.career.menuText}</small><b>${t.career.menu}</b></a>
-        <a class="lvl daily" href="${location.pathname}?editor=1"><small>${t.editor.menuText}</small><b>${t.editor.menu}</b></a></div>
+        <a class="lvl daily" href="${location.pathname}?editor=1"><small>${t.editor.menuText}</small><b>${t.editor.menu}</b></a>
+        <a class="lvl daily" href="${location.pathname}?galeria=1"><small>${t.gallery.menuText}</small><b>${t.gallery.menu}</b></a></div>
       <div class="levels">${LEVELS.map((L, i) => {
         const r = rec[i];
         if (!levelOpen(L, lic, this.unlockAll)) {

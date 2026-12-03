@@ -874,6 +874,14 @@ export const en: Lang = {
     spreaderOff: 'Spreader bar: sections released',
     spreaderEmpty: 'There are no pipe sections under the spreader bar points (lower it almost onto them)',
   },
+  gallery: {
+    menu: 'Site gallery',
+    menuText: 'sites made with the editor',
+    eyebrow: 'Community',
+    title: 'Site gallery',
+    text: 'Sites made by players with the editor. Each one keeps its own record.',
+    how: 'Made a good one? Copy it with "Copy link" in the editor and send it: the best ones go into the gallery.',
+  },
   story: {
     menuHead: 'Story: Valley Cranes',
     menuText: 'Marta has just inherited a crane company with a single City 25. You are her first operator.',

@@ -3,3 +3,6 @@ dist
 *.log
 test-results
 playwright-report
+
+# fase 39: el zip para itch.io (npm run zip)
+grua-itch.zip

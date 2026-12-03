@@ -901,6 +901,15 @@ export const es = {
     spreaderOff: 'Balancín: tramos sueltos',
     spreaderEmpty: 'No hay tramos de tubería bajo los puntos del balancín (bájalo casi hasta tocarlos)',
   },
+  /** Fase 39: galería de obras de la comunidad */
+  gallery: {
+    menu: 'Galería de obras',
+    menuText: 'obras hechas con el editor',
+    eyebrow: 'Comunidad',
+    title: 'Galería de obras',
+    text: 'Obras hechas por jugadores con el editor. Cada una tiene su récord aparte.',
+    how: '¿Hiciste una buena? Cópiala con "Copiar enlace" en el editor y mándala: las mejores entran en la galería.',
+  },
   /** Fase 38: modo historia (guion de la empresa Grúas del Valle) */
   story: {
     menuHead: 'Historia: Grúas del Valle',

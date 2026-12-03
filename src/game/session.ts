@@ -117,6 +117,8 @@ export interface SessionDef {
   job: Job | null;
   /** Pantalla de la carrera (?carrera=1) */
   career?: boolean;
+  /** Fase 39: galería de obras de la comunidad (?galeria=1) */
+  gallery?: boolean;
   /** Fase 28: editor de obras (?editor=1, o ?editor=código para editar una) */
   editor?: string | null;
   /** Fase 30: tándem cooperativo (?coop=1 con dos grúas): el jugador 2 maneja la otra grúa con un mando */
@@ -190,13 +192,14 @@ export function sessionDef(search: string): SessionDef {
   // fase 25: la pantalla de la carrera va sobre el menú (sin partida)
   const showMenu = !L && !freeTandem && !school && !params.has('grua') && !params.has('libre');
   const career = showMenu && params.has('carrera');
-  const editor = showMenu && !career ? params.get('editor') : null;
+  const gallery = showMenu && !career && params.has('galeria');
+  const editor = showMenu && !career && !params.has('galeria') ? params.get('editor') : null;
   const q = params.get('grua') as CraneId | null;
   const ids: CraneId[] = L?.tandem ? [L.tandem.main.id, L.tandem.tail.id] : L?.crew ? L.crew.map((c) => c.id) : freeTandem ? [...TANDEM_IDS]
     : school ? [lessonByN(school)!.crane ?? SCHOOL_CRANE]
     : [L ? (q && L.cranes.includes(q) ? q : L.rec) : q && MENU_IDS.includes(q) ? q : 'medium'];
   const coop = tandem && params.has('coop');
-  return { nivel, li, L, freeTandem, tandem, showMenu, school, ids, job, career, editor, coop };
+  return { nivel, li, L, freeTandem, tandem, showMenu, school, ids, job, career, editor, coop, gallery };
 }
 
 /** Suelo bajo el chasis en su sitio (gy, gb, gc, gspread de CraneState) */

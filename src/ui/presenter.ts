@@ -1,3 +1,4 @@
+import { showGallery } from '../share/gallery';
 import { chapterUrl, dialogue } from '../career/storyUi';
 import { CHAPTERS, markStory } from '../career/story';
 import { PhotoMode } from './photo';
@@ -254,6 +255,7 @@ export class Presenter {
     const ch = def.job?.kind === 'historia' ? def.job.chapter! : -1;
     if (ch >= 0 && !def.replay) dialogue(root, t.story.chapters[ch].intro);
     if (def.career) showCareer(lui, go);
+    else if (def.gallery) showGallery(lui);
     else if (def.editor) showEditor(lui, go, def.editor);
     else if (def.showMenu) lui.menu();
     else if (L && !lui.open_(L)) {
