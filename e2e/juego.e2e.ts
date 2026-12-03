@@ -37,7 +37,7 @@ async function ready(page: Page) {
 }
 
 /** Tarjetas de los niveles del menú (sin las de la escuela, fase 19, ni el reto diario y la carrera, fases 22 y 25) */
-const JOBS = '.levels:not(.school) a.lvl:not(.daily)';
+const JOBS = '.levels:not(.school):not(.story) a.lvl:not(.daily)';
 
 // Fase 22: las licencias de operador cierran los niveles a un jugador nuevo; las pruebas los abren todos
 test.beforeEach(async ({ page }) => {
