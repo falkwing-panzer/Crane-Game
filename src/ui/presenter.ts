@@ -1,3 +1,4 @@
+import { PhotoMode } from './photo';
 import { canReeve, fallsOf, ropeCap } from '../crane/reeving';
 import { Daylight } from '../render/daylight';
 import * as THREE from 'three';
@@ -93,6 +94,9 @@ export class Presenter {
   private rumble = new Rumble();
   readonly opts: OptionsPanel;
   private inCab = false;
+  /** Fase 37: modo foto (tecla 9); la app pone `onPhotoPause` (pausa de la simulación y de las teclas) */
+  readonly photo: PhotoMode;
+  onPhotoPause: (on: boolean) => void = () => {};
   private maxRing: { key: string; at: number; pts: { slew: number; R: number | null }[] | null } = { key: '', at: -Infinity, pts: null };
   /** Lo grabado para la repetición (lo pone bindCommands: `GameStep.replay.take`) */
   takeReplay: () => import('../game/interp').Frame[] = () => [];
@@ -140,6 +144,9 @@ export class Presenter {
     sceneFog(ctx, site ? { w: site[0], d: site[1] } : null, camSize(specs));
     this.lod = new DetailLod(units.map((u) => u.crane.root), settings.calidad === 'bajo' ? LOD_DIST / 2 : LOD_DIST);
     this.fx = settings.calidad === 'bajo' ? null : new Effects(ctx.scene);
+    this.photo = new PhotoMode(root, { ctx, cam: this.cam, pause: (on) => this.onPhotoPause(on) });
+    // fase 37: nieve del nivel
+    if (ses.site?.snow) this.fx?.setSnow(true);
     this.decor = new DecorView(ctx.scene, ses.decor, ses.site?.wind[2] ?? 0, settings.calidad === 'bajo', ses.terrain.hills);
     // cuadrícula de 5 m solo en la prueba libre (fase 17)
     const grid = ctx.scene.getObjectByName('cuadricula');
@@ -234,6 +241,10 @@ export class Presenter {
       hud.left.insertAdjacentHTML('beforeend', `<label class="panel pick prefs"><input type="checkbox" id="rain"> ${t.hud.rain}</label>`);
       const rain = root.querySelector('#rain') as HTMLInputElement;
       rain.addEventListener('change', () => { this.setRain(rain.checked); rain.blur(); });
+      // fase 37: nieve (solo dibujo en la prueba libre; el hielo es de los niveles)
+      hud.left.insertAdjacentHTML('beforeend', `<label class="panel pick prefs"><input type="checkbox" id="snow"> ${t.hud.snow}</label>`);
+      const snow = root.querySelector('#snow') as HTMLInputElement;
+      snow.addEventListener('change', () => { this.fx?.setSnow(snow.checked); snow.blur(); });
     }
     lui.job = def.job;
     lui.unlockAll = settings.desbloquear;
@@ -580,7 +591,7 @@ export class Presenter {
     }
     if (split) this.coopRadio(f);
     // recuadro de la cámara del gancho (no en la vista del gancho: sería la misma imagen; no en la pantalla dividida)
-    if (this.pip.on && !split && (this.cam.mode !== 'gancho' || rp)) {
+    if (this.pip.on && !split && !this.photo.active && (this.cam.mode !== 'gancho' || rp)) {
       const info = ctx.renderer.info.render, c0 = info.calls, t0 = info.triangles;
       const add = this.pip.render(ctx.renderer, ctx.scene, this.anchor(act, fa));
       info.calls = c0 + add.calls;
@@ -606,6 +617,8 @@ export class Presenter {
       winch: apply(fa.pose, { x: act.T.piv, y: act.T.pivH, z: 0 }),
       other: other ? apply(other.pose, { x: 0, y: 1.5, z: 0 }) : null,
     });
+    // fase 37: radio de la cabina
+    this.sound.radio(this.settings.radio && ses.running && !ses.tipped() && !paused && !rp, this.settings.radioVol, this.inCab);
     const t2 = performance.now();
 
     const { T, S, C, phys } = act;
@@ -715,6 +728,7 @@ export class Presenter {
     this.cabScreen.dispose();
     this.aids.dispose();
     this.pip.dispose();
+    this.photo.dispose();
     this.toast.dispose();
     this.safety.dispose();
     if (this.split) SplitView.restore(this.ctx.renderer, this.ctx.camera);

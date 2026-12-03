@@ -407,4 +407,14 @@ export const DATA_EN: Record<string, string> = {
   "No llega a la altura del carril": "Cannot reach the rail height",
   "CARRIL": "RAIL",
   "NUEVO": "NEW",
+  // fase 37
+  "Obra nevada": "Snowy site",
+  "Nevó toda la noche y el suelo está helado. Lleva los dos palés de ladrillo al otro lado de la obra con la carga colgada (sin estabilizadores). Sobre el hielo la grúa tarda mucho más en frenar, y la carga se balancea. Además, el hielo pesa: los palés pesan más de lo que dice su etiqueta.": "It snowed all night and the ground is icy. Take the two brick pallets to the other side of the site with the load hanging (no outriggers). On ice the crane takes much longer to stop, and the load swings. And the ice is heavy: the pallets weigh more than their label says.",
+  "Recoge el palé con la pluma corta y empinada, súbelo un poco y conduce despacio (Shift).": "Pick up the pallet with a short, steep boom, lift it a little and drive slowly (Shift).",
+  "Suelta la marcha mucho antes de llegar: sobre hielo la grúa sigue deslizando.": "Let off the throttle well before you arrive: on ice the crane keeps sliding.",
+  "Mira la tensión del cable: el hielo añade casi media tonelada a cada palé.": "Watch the rope tension: the ice adds almost half a tonne to each pallet.",
+  "Capacidad insuficiente para llevar carga": "Not enough capacity to carry a load",
+  "Demasiado pesada para el suelo helado (aproximación del juego)": "Too heavy for the icy ground (game approximation)",
+  "Sin cadenas para el hielo (aproximación del juego)": "No snow chains (game approximation)",
+  "No lleva carga colgada": "Does not carry a hanging load",
 };

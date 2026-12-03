@@ -52,6 +52,8 @@ export interface Level {
   hard?: boolean;
   /** Fase 35: piezas que se atornillan en orden (`LevelCrate.seq`) y trepado de la grúa torre */
   bolt?: boolean;
+  /** Fase 37: nieve cayendo (dibujo) y agarre del suelo helado (0…1) */
+  snow?: boolean; ice?: number;
   climb?: { n: number; H: number; top: number; rail: { x: number; z: number }; gap: { x: number; z: number } };
   barge?: import('../physics/hard').BargeDef;
   /** Tiempo de referencia para la tercera estrella (s) */

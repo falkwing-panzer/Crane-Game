@@ -45,6 +45,7 @@ export function controlUnit(ses: Session, u: Unit, dt: number, inp: CraneInput, 
   const dr = stepDrive(T, S, drv, dt, {
     loadHanging: ses.hanging(u),
     lmiMove: lmiStatic(T, C, T.crawler ? 'crawlMove' : 'move', S.Lb, S.ang, S.slew, mLoad),
+    grip: L?.ice,
     tilted: S.phi > TILTED_PHI,
     bypass,
     blocked: (x, z, h) => phys.carrierBlocked(x, z, h),

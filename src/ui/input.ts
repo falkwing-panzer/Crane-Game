@@ -61,6 +61,9 @@ export class Input {
   /** Fase 33: accesorio del gancho (I) */
   onTool: () => void = () => {};
   onReeve: () => void = () => {};
+  /** Fase 37: modo foto (también con el modo foto puesto, que bloquea las demás teclas) y guardar la foto (Intro) */
+  onPhoto: () => void = () => {};
+  onPhotoShot: () => void = () => {};
   /** H: ayuda de controles (fase 13) */
   onHelp: () => void = () => {};
   /** Esc: cerrar la ayuda (fase 13) */
@@ -78,7 +81,7 @@ export class Input {
       hook: () => this.onHook(), outriggers: () => this.onOutriggers(), ballast: () => this.onBallast(), yguy: () => this.onYGuy(),
       mount: () => this.onMount(), view: () => this.onView(), switch: () => this.onSwitch(), reset: () => this.onReset(),
       bypass: () => this.onBypass(), rewind: () => this.onRewind(), mute: () => this.onMute(), chart: () => this.onChart(), checklist: () => this.onChecklist(),
-      tool: () => this.onTool(), reeve: () => this.onReeve(),
+      tool: () => this.onTool(), reeve: () => this.onReeve(), photo: () => this.onPhoto(),
     };
     addEventListener('keydown', (e) => {
       const code = normCode(e.code);
@@ -93,6 +96,8 @@ export class Input {
       const a = this.idx.get(code);
       if (a === 'help' && !e.repeat) { this.onHelp(); return; }
       if (code === 'Escape' && !e.repeat) { this.onEscape(); return; }
+      if (a === 'photo' && !e.repeat && (!this.paused || this.blocks.has('foto'))) { e.preventDefault(); this.onPhoto(); return; }
+      if (code === 'Enter' && this.blocks.has('foto')) { e.preventDefault(); if (!e.repeat) this.onPhotoShot(); return; }
       // Espacio y Tab no deben desplazar la página ni mover el foco
       const grab = code === 'Space' || code === 'Tab' || a === 'hook' || a === 'switch';
       if (this.paused) { if (grab) e.preventDefault(); return; }

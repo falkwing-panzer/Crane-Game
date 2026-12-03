@@ -58,6 +58,7 @@ export const es = {
       help: 'abrir / cerrar la ayuda', chart: 'tabla de cargas', checklist: 'lista de chequeo (niveles con gente)',
       tool: 'accesorio: abrir / cerrar, encender / apagar',
       reeve: 'ramales del cable (menos ramales: gancho más rápido, menos capacidad)',
+      photo: 'modo foto (pausa, cámara libre, sin HUD; Intro guarda la imagen)',
     },
     groups: { drive: 'Conducción', crane: 'Pluma y gancho', mount: 'Montajes', game: 'Juego' },
   },
@@ -185,6 +186,7 @@ export const es = {
     quality: 'Calidad',
     qualities: { bajo: 'bajo', medio: 'medio', alto: 'alto' },
     rain: 'Lluvia',
+    snow: 'Nieve',
   },
 
   /** Tabla de cargas (fase 20) */
@@ -432,6 +434,9 @@ export const es = {
     unlockNote: 'todos los niveles y grúas sin licencias de operador',
     voice: 'Voz del señalero',
     voiceNote: 'lee en voz alta las órdenes de radio (niveles 15–17)',
+    radio: 'Radio en la cabina',
+    radioNote: 'música generada mientras trabajas; se oye más en la vista de cabina',
+    radioVol: 'Volumen de la radio',
     hud: 'Tamaño del HUD',
     close: 'Cerrar',
     pipTitle: 'Gancho',
@@ -895,6 +900,12 @@ export const es = {
     spreaderOn: (n: number) => `Balancín: ${n} ${n === 1 ? 'tramo colgado' : 'tramos colgados'}`,
     spreaderOff: 'Balancín: tramos sueltos',
     spreaderEmpty: 'No hay tramos de tubería bajo los puntos del balancín (bájalo casi hasta tocarlos)',
+  },
+  /** Fase 37: modo foto */
+  photo: {
+    help: 'Modo foto · arrastra para girar, rueda para acercar, botón derecho para desplazar · Intro guarda · Esc sale',
+    save: 'Guardar foto',
+    exit: 'Salir',
   },
   /** Fase 35: montaje y trepado de la grúa torre, rescates */
   climb: {

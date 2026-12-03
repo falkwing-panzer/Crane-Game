@@ -52,6 +52,7 @@ export const en: Lang = {
       help: 'open / close help', chart: 'load chart', checklist: 'checklist (levels with people)',
       tool: 'attachment: open / close, on / off',
       reeve: 'rope falls (fewer falls: faster hook, less capacity)',
+      photo: 'photo mode (pause, free camera, no HUD; Enter saves the image)',
     },
     groups: { drive: 'Driving', crane: 'Boom and hook', mount: 'Rigging up', game: 'Game' },
   },
@@ -178,6 +179,7 @@ export const en: Lang = {
     quality: 'Quality',
     qualities: { bajo: 'low', medio: 'medium', alto: 'high' },
     rain: 'Rain',
+    snow: 'Snow',
   },
 
   chart: {
@@ -420,6 +422,9 @@ export const en: Lang = {
     unlockNote: 'all levels and cranes without operator licences',
     voice: 'Signalman voice',
     voiceNote: 'reads the radio orders aloud (levels 15–17)',
+    radio: 'Cab radio',
+    radioNote: 'generated music while you work; louder in the cab view',
+    radioVol: 'Radio volume',
     hud: 'HUD size',
     close: 'Close',
     pipTitle: 'Hook',
@@ -868,6 +873,11 @@ export const en: Lang = {
     spreaderOn: (n: number) => `Spreader bar: ${n} ${n === 1 ? 'section hung' : 'sections hung'}`,
     spreaderOff: 'Spreader bar: sections released',
     spreaderEmpty: 'There are no pipe sections under the spreader bar points (lower it almost onto them)',
+  },
+  photo: {
+    help: 'Photo mode · drag to orbit, wheel to zoom, right button to pan · Enter saves · Esc exits',
+    save: 'Save photo',
+    exit: 'Exit',
   },
   climb: {
     order: (what: string) => `${what} goes first`,

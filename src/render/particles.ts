@@ -180,3 +180,58 @@ export class Rain {
     u.uCenter.value.copy(camera.position);
   }
 }
+
+/**
+ * Fase 37: nieve. Copos como puntos en una caja de `box` m que sigue a la cámara (como la lluvia), cayendo a ~1,2 m/s
+ * con un vaivén; el tamaño en pantalla baja con la distancia. Una draw call; todo en el sombreador.
+ */
+export class Snow {
+  readonly points: THREE.Points;
+  private uni = { uTime: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uScale: { value: 400 } };
+
+  constructor(n = 6000, box = 50, height = 26) {
+    const seed = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) seed.set([Math.random() * box, Math.random() * height, Math.random() * box], i * 3);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(seed, 3));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, this.uni]),
+      transparent: true, depthWrite: false, fog: true,
+      vertexShader: /* glsl */ `
+        uniform float uTime;
+        uniform vec3 uCenter;
+        uniform float uScale;
+        #include <fog_pars_vertex>
+        void main() {
+          float B = ${box.toFixed(1)}, H = ${height.toFixed(1)};
+          vec3 p = position;
+          float ph = p.x * 0.37 + p.z * 0.23;
+          p.x = mod(p.x - uCenter.x + 0.35 * sin(uTime * 0.9 + ph), B) - B * 0.5 + uCenter.x;
+          p.z = mod(p.z - uCenter.z + 0.35 * cos(uTime * 0.7 + ph), B) - B * 0.5 + uCenter.z;
+          p.y = mod(p.y - uTime * 1.2, H) + max(0.0, uCenter.y - H * 0.5);
+          vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mvPosition;
+          gl_PointSize = clamp(uScale * 0.05 / -mvPosition.z, 1.0, 6.0);
+          #include <fog_vertex>
+        }`,
+      fragmentShader: /* glsl */ `
+        #include <fog_pars_fragment>
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          gl_FragColor = vec4(1.0, 1.0, 1.0, 0.85 * (1.0 - 2.0 * d));
+          #include <fog_fragment>
+        }`,
+    });
+    this.points = new THREE.Points(g, mat);
+    this.points.frustumCulled = false;
+    this.points.renderOrder = 3;
+  }
+
+  update(time: number, camera: THREE.PerspectiveCamera, viewH: number) {
+    const u = (this.points.material as THREE.ShaderMaterial).uniforms;
+    u.uTime.value = time;
+    u.uCenter.value.copy(camera.position);
+    u.uScale.value = viewH / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  }
+}

@@ -68,7 +68,7 @@ export function helpGroups(f: HelpFlags, k: KeyMap = activeKeys()): HelpGroup[] 
   if (f.superlift) mount.push([two('sli', 'slo'), h.superlift]);
   if (mount.length) g.push({ title: h.mount, keys: mount });
 
-  const cam: [string, string][] = [[K('view'), f.tandem ? h.camTandem : h.cam], [h.mouse, h.mouseText]];
+  const cam: [string, string][] = [[K('view'), f.tandem ? h.camTandem : h.cam], [h.mouse, h.mouseText], [K('photo'), t.keys.actions.photo]];
   if (f.tandem) cam.push([K('switch'), h.switch]);
   g.push({ title: f.tandem ? h.camTitleTandem : h.camTitle, keys: cam });
 
@@ -105,7 +105,7 @@ export const KEY_GROUPS: [keyof typeof t.keys.groups, Action[]][] = [
   ['drive', ['fw', 'bk', 'stl', 'str', 'outriggers']],
   ['crane', ['sll', 'slr', 'lu', 'ld', 'ti', 'to', 'hu', 'hd', 'ju', 'jd', 'sli', 'slo', 'tgl', 'tgr', 'fine', 'hook']],
   ['mount', ['ballast', 'yguy', 'mount', 'tool', 'reeve']],
-  ['game', ['view', 'chart', 'checklist', 'switch', 'reset', 'bypass', 'rewind', 'mute', 'help']],
+  ['game', ['view', 'photo', 'chart', 'checklist', 'switch', 'reset', 'bypass', 'rewind', 'mute', 'help']],
 ];
 
 /** HTML del editor: un botón con la tecla de cada acción */

@@ -27,6 +27,8 @@ export interface DriveCtx {
   bypass?: boolean;
   /** ¿La pose (x, z, h) choca con algo? Devuelve el motivo o null */
   blocked?: (x: number, z: number, h: number) => string | null;
+  /** Fase 37: agarre del suelo 0…1 (hielo); acelerar y sobre todo frenar cuestan más. Sin esto, 1 */
+  grip?: number;
   /** Fase 18: plano del suelo bajo el chasis en la pose (x, z, h); sin esto, suelo plano */
   ground?: (x: number, z: number, h: number) => GroundFit;
 }
@@ -76,6 +78,17 @@ function groundStep(T: CraneSpec, S: CraneState, ctx: DriveCtx, x: number, z: nu
   return null;
 }
 
+/**
+ * Fase 37: con hielo (agarre g < 1) las ruedas patinan: acelerar va a g y frenar (soltar o ir contra la marcha) a la
+ * mitad de g, así se nota sobre todo al frenar (aproximación del juego).
+ */
+export function gripK(ctx: DriveCtx, thr: number, vd: number) {
+  const g = ctx.grip ?? 1;
+  if (g >= 1) return 1;
+  const braking = !thr || Math.sign(thr) !== Math.sign(vd);
+  return braking && Math.abs(vd) > 1e-3 ? g * 0.5 : g;
+}
+
 export function stepDrive(T: CraneSpec, S: CraneState, inp: DriveInput, dt: number, ctx: DriveCtx): DriveResult {
   if (T.crawler) return stepCrawl(T, S, inp, dt, ctx);
   const res: DriveResult = { msg: null, lmiCut: false, hit: false };
@@ -89,7 +102,7 @@ export function stepDrive(T: CraneSpec, S: CraneState, inp: DriveInput, dt: numb
     res.msg = t.ops.noTravel;
   }
   const vmax = T.spd.drive * fk * (ctx.loadHanging ? CARRY_SPEED : 1);
-  const acc = thr ? 1.2 : 2.4;
+  const acc = (thr ? 1.2 : 2.4) * gripK(ctx, thr, S.vd);
   S.vd += clamp(thr * vmax - S.vd, -acc * dt, acc * dt);
   S.steer += clamp(str * T.steerMax - S.steer, -STEER_RATE * dt, STEER_RATE * dt);
   const dh = yawRate(T, S.vd, S.steer);
@@ -123,7 +136,7 @@ function stepCrawl(T: CraneSpec, S: CraneState, inp: DriveInput, dt: number, ctx
     res.msg = t.ops.noTravel;
   }
   const vmax = T.spd.drive * fk * (ctx.loadHanging ? CRAWL_CARRY_SPEED : 1);
-  const acc = thr ? 1.2 : 2.4;
+  const acc = (thr ? 1.2 : 2.4) * gripK(ctx, thr, S.vd);
   S.vd += clamp(thr * vmax - S.vd, -acc * dt, acc * dt);
   const dh = str * (T.spd.turn ?? 0) * fk * (ctx.loadHanging ? CRAWL_CARRY_TURN : 1) * (S.vd < -MOVING ? -1 : 1);
   if (Math.abs(S.vd) > 1e-4 || Math.abs(dh) > 1e-5) {

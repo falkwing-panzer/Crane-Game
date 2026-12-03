@@ -1,3 +1,4 @@
+import { RadioPlayer } from './radio';
 // Sonidos simples (fase 11), sintetizados con Web Audio: sin archivos.
 // - motor: zumbido grave que sube de tono al conducir o al mover la grúa;
 // - cabrestante: silbido cuando el cable sube o baja (R/F);
@@ -101,6 +102,11 @@ export class Sound {
   private pe!: PannerNode;
   private pw!: PannerNode;
   private t = 0;
+  /** Fase 37: radio de la cabina */
+  private rp: RadioPlayer | null = null;
+  private rg!: GainNode;
+  private rf!: BiquadFilterNode;
+  private radioOn = false;
 
   constructor(private on: boolean, private volume: number) {
     // Los navegadores solo dejan empezar el audio tras un gesto del jugador
@@ -230,6 +236,29 @@ export class Sound {
     const on = kind ? beepOn(kind, this.t) : false;
     if (kind) this.beep.o.frequency.setValueAtTime(BEEP[kind][2], now);
     this.beep.g.gain.setTargetAtTime(on ? 0.05 : 0, now, 0.005);
+  }
+
+  /**
+   * Fase 37: radio, cada cuadro. Suena con el turno en marcha; en la vista de cabina, entera; fuera, más baja y
+   * apagada (paso bajo), como si saliera de la cabina. La silencia también la tecla N (va por el volumen general).
+   */
+  radio(on: boolean, vol: number, cabin: boolean) {
+    const ac = this.ac;
+    if (!ac) return;
+    if (!this.rp) {
+      this.rf = ac.createBiquadFilter();
+      this.rf.type = 'lowpass';
+      this.rg = ac.createGain();
+      this.rg.gain.value = 0;
+      this.rf.connect(this.rg).connect(this.master);
+      this.rp = new RadioPlayer(ac, this.rf);
+    }
+    const now = ac.currentTime;
+    this.rg.gain.setTargetAtTime(on ? vol * (cabin ? 0.9 : 0.35) : 0, now, 0.15);
+    this.rf.frequency.setTargetAtTime(cabin ? 4000 : 900, now, 0.2);
+    if (on) this.rp.tick();
+    else if (this.radioOn) this.rp.stop();
+    this.radioOn = on;
   }
 
   /** Golpe sordo (v = velocidad del golpe, m/s), desde `at` si se sabe dónde fue */

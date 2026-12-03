@@ -77,7 +77,7 @@ Botón **Opciones** (columna izquierda): recuadro del gancho, vibración del man
 **Esc** también salta la repetición del fallo.
 Fase 26: **Z / U** cuerdas guía (girar la carga colgada a la izquierda / derecha).
 Fase 29: selector **Idioma** en la columna izquierda (`?idioma=es|en`).
-Fase 34: **8** ramales del cable (con el gancho apoyado y sin carga; 20 s). Fase 33: **I** accesorio del gancho (abrir / cerrar la almeja o la pinza, encender / apagar el imán o el vibrohincador).
+Fase 37: **9** modo foto (Intro guarda el PNG, Esc sale); casilla **Nieve** en la prueba libre. Fase 34: **8** ramales del cable (con el gancho apoyado y sin carga; 20 s). Fase 33: **I** accesorio del gancho (abrir / cerrar la almeja o la pinza, encender / apagar el imán o el vibrohincador).
 Fase 30: tándem para dos (`?coop=1`): el **jugador 2** usa un mando (el mapa de siempre; **Y** cambia la cámara de su
 mitad; Tab no hace nada). Fase 32: **mandos táctiles** en celular y tableta (`?tactil=1` para forzarlos).
 
@@ -304,6 +304,10 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   "Montaje de grúa torre" (piezas que se atornillan en su sitio y en orden) y 39 "Trepado de la grúa torre" (jaula
   con la tecla I). Pruebas en `levels/special.test.ts`. La grúa torre montada queda en pie, pero **no se maneja**
   después (sería una grúa nueva con sus datos).
+- **Fase 37** (ambiente): nivel 40 "Obra nevada" (nieve, suelo helado que frena mal, palés con hielo que pesan más que su
+  etiqueta), radio de la cabina con música generada (Opciones: casilla y volumen) y modo foto (9). Pruebas en
+  `levels/winter.test.ts`. **Sin profundidad de campo** (era opcional; un pase de postprocesado no compensaba en la
+  gráfica integrada).
 
 ### Mapa del código
 - `src/crane/cranes.ts`: `CRANES` (las 11 grúas; el literal se copió tal cual de la referencia y una prueba lo compara),
@@ -568,6 +572,11 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   `climbAction`), `submerged`/`waterStep`/`CLIMB_V`/`SLIDE_T` en `hard.ts`, `Works.water`/`climb` (con `slide`),
   `Level.bolt`/`climb`, `LevelCrate.seq`/`fixed`/`top`/`rail`/`y`, `stand: 'z'` (con signo: las ruedas abajo),
   `SoftZone.y` (superficie del agua), evento `land` con `kind`, textos en `t.climb`.
+- Fase 37: `levels/winterLevels.ts` (`WINTER_LEVELS` = 40), `Level.snow`/`ice`, `DriveCtx.grip` y `gripK` en
+  `drive.ts`, `Snow` en `particles.ts` (`Effects.setSnow`), `ui/radio.ts` (`radioSong` sin Web Audio, `RadioPlayer`),
+  `Sound.radio(on, vol, cabina)`, `Settings.radio`/`radioVol`, `ui/photo.ts` (`PhotoMode`, `photoName`;
+  `Presenter.photo`, `onPhotoPause` lo pone la app: pausa `foto` del bucle y de las teclas), `CameraRig.photo`,
+  acción `photo` (9; `Input.onPhoto`/`onPhotoShot`, valen con el bloqueo `foto`), textos en `t.photo`.
 - `src/ui/input.ts`, `hud.ts`: teclas, HUD y cartel de vuelco. En desarrollo, `window.__gruas` (S, C, phys, ctx, dyn, pose,
   cut…, de la grúa que se maneja; `units`, todas) y `__gruas.advance(s)`, que avanza la simulación sin `requestAnimationFrame` (el panel oculto del navegador no
   dibuja cuadros; así se puede probar desde la consola).
@@ -1285,6 +1294,13 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   nada). **Trepado**: la parte de arriba es cinemática y sube 5 m a 0,25 m/s; el tramo nuevo, de pie en el carril
   (una plataforma cinemática al lado de la torre, a la altura del hueco), entra de lado en 4 s y queda fijo; el carril
   sube al siguiente hueco. El tramo no puede entrar desde arriba (la parte de arriba lo tapa): por eso el carril.
+- **Ambiente (fase 37)**, valores del juego: con hielo (agarre 0,3) acelerar va al 30 % y frenar o soltar al 15 %
+  (frenar la AT 60 desde su máxima pasa de ~4 m a más de 20 m); el hielo solo en los niveles con `ice` (entra en la
+  simulación); la nieve que cae es dibujo (también en la prueba libre). Palés de 2 t con 0,4 t de hielo (`declared`:
+  la regla del peso desconocido vale también). Radio: canciones de 8 compases (bajo, acordes y melodía sobre una
+  progresión, 84–108 pulsos por minuto, mulberry32), una nueva cada vuelta; en la cabina suena entera y fuera más baja
+  y apagada; calla en pausa, con la grúa volcada y con N. Modo foto: solo interfaz (no se graba); la cámara queda en
+  `libre` donde estaba, con desplazamiento; la foto es el lienzo dibujado otra vez sin HUD ni recuadro.
 - **Repeticiones (fase 28)**: son la grabación de la fase 15 desde el principio del turno + la URL de la partida;
   al abrirla se monta la misma partida y se vuelve a simular. Van detrás de `#` (pueden ser largas y no se mandan al
   servidor). Seguir una partida guardada o rebobinar deja el turno sin repetición (`cleanRun`). Mientras se ve no
@@ -1535,6 +1551,8 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   teletransportando piezas); falta comprobar que se pueden jugar enteros y su dificultad. La almeja no se dibuja
   abierta o cerrada (solo el aviso); el imán no se ve encendido. Los mandos del mando (gamepad) no tienen la tecla de
   accesorio (en táctil está en "Más"). El banco mide el muro de pie, no el derrumbe.
+- Fase 37: la radio y la nieve no se han oído ni visto en la laptop; el nivel 40 no lo terminó ningún guion (la
+  prueba mide el frenado y el plan desde los dos lados). Los copos son pequeños (1–6 px).
 - Fase 35: los guiones de las pruebas enderezan el camión y hacen el trepado y el montaje (este, poniendo las piezas
   en su sitio a mano); nadie los jugó con los mandos. Las piezas de la grúa torre son cajas (sin celosía). Los
   rescates tienen tiempo límite (8 y 6 min). Revisar con Jesús las medidas de la grúa torre.
