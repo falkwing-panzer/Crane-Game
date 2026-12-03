@@ -40,7 +40,9 @@ export class LevelRules {
       bus.on('land', (e) => {
         if (run.done || e.v < LANDING_MIN) return;
         if (e.fragile && e.v > e.fragile) {
-          this.finish({ title: tr.glassTitle, text: tr.glass(e.v, e.fragile) });
+          // fase 35: un rescate (camión, coche) que se golpea al apoyarlo
+          if (e.kind === 'wreck' || e.kind === 'wreckcar') this.finish({ title: t.climb.damageTitle, text: t.climb.damage(e.v, e.fragile) });
+          else this.finish({ title: tr.glassTitle, text: tr.glass(e.v, e.fragile) });
           return;
         }
         if (e.v > HARD_LANDING) { run.hard++; bus.emit('say', { text: tr.hard(e.v), s: 2 }); }
@@ -367,6 +369,8 @@ const outside = (p: { x: number; z: number }, b: { x0: number; x1: number; z0: n
 export function toolGoals(L: import('../levels/levels').Level, phys: Physics) {
   if (L.wall && phys.loads.some((l) => l.kind === 'debris' && l.body.translation().y + l.half.y > 1.5)) return false;
   if (L.digTarget && phys.works.dumped < L.digTarget - 1e-6) return false;
+  // fase 35: los tramos del trepado metidos
+  if (L.climb && (phys.works.climb?.done ?? 0) < L.climb.n) return false;
   if (L.pileSpots) {
     const piles = phys.loads.filter((l) => l.kind === 'pile');
     const done = (l: typeof piles[number]) => {

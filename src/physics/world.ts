@@ -47,8 +47,11 @@ export interface Load {
    * va al centro de la cara superior y la carga la lleva una sola grúa.
    */
   lugs?: V3[];
-  /** Eje que queda vertical cuando la carga está colocada (por defecto y; la columna del tándem, x) */
-  stand?: 'x';
+  /** Eje que queda vertical cuando la carga está colocada (por defecto y; la columna del tándem, x; fase 35, el camión, z) */
+  stand?: 'x' | 'z';
+  /** Fase 35: giro inicial (para reponerla con X) y orden de montaje de una pieza de la grúa torre */
+  homeQ?: { x: number; y: number; z: number; w: number };
+  seq?: number;
   /**
    * Fase 34: centro de masas descentrado (marco de la carga), puntos de enganche marcados en la cara de arriba (x, z),
    * peso del albarán (lo que cree el LMI; la tensión mide `mass`) y tubería por tramos (`group`).
@@ -65,7 +68,9 @@ export interface Load {
 
 /** Datos opcionales de una carga al añadirla */
 export interface LoadExtra {
-  color?: string; kind?: string; fragile?: number; lugs?: V3[]; stand?: 'x';
+  color?: string; kind?: string; fragile?: number; lugs?: V3[]; stand?: 'x' | 'z';
+  /** Fase 35: orden de montaje de una pieza de la grúa torre */
+  seq?: number;
   cog?: V3; picks?: { x: number; z: number }[]; declared?: number; group?: number;
 }
 
@@ -651,7 +656,7 @@ export class Physics {
     for (const c of this.crew) c.release();
     for (const l of this.loads) {
       l.body.setTranslation(l.home, true);
-      l.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+      l.body.setRotation(l.homeQ ?? { x: 0, y: 0, z: 0, w: 1 }, true);
       l.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       l.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
       if (l.dyn) { l.dyn.p = []; l.dyn.w = []; }
@@ -751,7 +756,7 @@ export class Physics {
       this.stepNo++;
       for (const l of this.loads) l.body.resetForces(false);
       // fase 33: la bola rompe la estructura antes del paso (el golpe empuja los bloques ya sueltos)
-      this.works.step(this.world, this.loads, FIXED_DT, this.stepNo * FIXED_DT);
+      this.works.step(this.world, this.loads, FIXED_DT, this.stepNo * FIXED_DT, this.softs);
     }
     const L = this.attached;
     // carga en tándem: el viento lo pone solo la primera grúa que la lleva
@@ -1088,8 +1093,10 @@ export class Physics {
     // columnas de la matriz de giro: ejes x, y, z del cuerpo en el mundo
     const ax = rotate(q, { x: 1, y: 0, z: 0 }), ay = rotate(q, { x: 0, y: 1, z: 0 }), az = rotate(q, { x: 0, y: 0, z: 1 });
     const ext = (k: 'x' | 'y' | 'z') => Math.abs(ax[k]) * h.x + Math.abs(ay[k]) * h.y + Math.abs(az[k]) * h.z;
-    const up = load.stand === 'x' ? ax : ay;
-    return { x: t.x, z: t.z, hx: ext('x'), hz: ext('z'), bottom: t.y - ext('y'), tilt: Math.acos(Math.min(1, Math.abs(up.y))) };
+    const up = load.stand === 'x' ? ax : load.stand === 'z' ? az : ay;
+    // fase 35: el camión tiene que quedar con las ruedas abajo (+z hacia arriba), no sobre el techo
+    const uy = load.stand === 'z' ? Math.max(-1, up.y) : Math.abs(up.y);
+    return { x: t.x, z: t.z, hx: ext('x'), hz: ext('z'), bottom: t.y - ext('y'), tilt: Math.acos(Math.min(1, uy)) };
   }
 
   /** ¿La carga está apoyada en algo que no sea el gancho? */
@@ -1115,7 +1122,7 @@ export class Physics {
     const hookBottom = hp.y - HOOK_HALF_H;
     let lug = -1, pick = -1;
     const load = this.loads.find((l) => {
-      if (l.kind === 'barge') return false;
+      if (l.kind === 'barge' || !l.body.isDynamic()) return false; // fase 35: tampoco lo atornillado o fijo
       if (l.lugs) {
         // orejetas: una libre al alcance del gancho (cada una lleva una sola grúa)
         lug = l.lugs.findIndex((_, i) => {
@@ -1403,8 +1410,9 @@ export class Physics {
     if (this.attached) held.add(this.attached);
     for (const g of this.tool.grabbed) held.add(g.load);
     const groups = new Set([...held].map((l) => l.group).filter((g) => g !== undefined));
-    if (!groups.size) return 0;
     let m = 0;
+    // fase 35: el agua que lleva dentro lo que se saca del río
+    for (const l of held) m += this.works.water.get(this.loads.indexOf(l)) ?? 0;
     for (const l of this.loads) if (l.group !== undefined && groups.has(l.group) && !held.has(l) && !this.touching(l)) m += l.mass;
     return m;
   }

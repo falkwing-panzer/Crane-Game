@@ -1,3 +1,4 @@
+import { boltStep } from './climb';
 import { FIXED_DT, type Physics } from '../physics/world';
 import { bendAngle } from '../physics/hard';
 import type { Failure } from './events';
@@ -35,7 +36,7 @@ export function hardRules(h: HardHost): boolean {
     const a = u.phys.attached;
     const hanging = !!a && ses.hanging(u);
     // centro de gravedad descentrado: la carga cuelga ladeada
-    if (a?.picks && hanging) {
+    if (a?.picks && hanging && a.kind !== 'wreck') {
       const tilt = u.phys.footprint(a).tilt;
       if (tilt > TILT_WARN && !run.cogW) { run.cogW = 1; say(tr.tiltWarn(deg(tilt)), 3); }
       run.cogT = tilt > TILT_FAIL ? run.cogT + dt : 0;
@@ -55,6 +56,11 @@ export function hardRules(h: HardHost): boolean {
     } else if (!hanging) { run.ovT = 0; run.ovW = 0; }
   }
   const phys = ses.units[0].phys, w = phys.works;
+  // fase 35: montaje de la grúa torre (las piezas se atornillan en orden)
+  if (ses.L?.bolt) {
+    const msg = boltStep(ses);
+    if (msg && msg !== run.boltMsg) { run.boltMsg = msg; say(msg, 3); }
+  }
   // depósito con líquido: cada vez que rebosa, falta
   if (w.spills > run.spl) {
     run.spl = w.spills;

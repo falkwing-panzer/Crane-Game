@@ -1,7 +1,8 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { V3 } from '../crane/pose';
 import type { Load } from './world';
-import { bargePose, linkPipe, sloshStep, type BargeDef, type SloshDef, type SloshState } from './hard';
+import { CLIMB_V, SLIDE_T, bargePose, linkPipe, sloshStep, submerged, waterStep, type BargeDef, type SloshDef, type SloshState } from './hard';
+import type { SoftZone } from '../crane/terrain';
 
 // Fase 33: accesorios del gancho. Un accesorio es una carga más (kind = su tipo, `tool`): se engancha y se suelta con
 // el gancho como cualquier carga (cambiarlos es dejar uno apoyado en el suelo y enganchar otro), cuelga con una
@@ -173,6 +174,14 @@ export class Works {
   spills = 0;
   barge: { i: number; def: BargeDef } | null = null;
   links: { a: number; b: number; j: RAPIER.ImpulseJoint }[] = [];
+  /** Fase 35: agua dentro de cada carga que se saca del río (t, por índice de carga) */
+  water = new Map<number, number>();
+  /** Fase 35: trepado (cargas de la parte de arriba, alto de un tramo, subida hecha y pedida, tramos metidos) */
+  climb: {
+    top: number[]; rail: number; H: number; rise: number; target: number; done: number;
+    /** El tramo nuevo entrando en el hueco: carga, segundos y de dónde a dónde */
+    slide: { i: number; t: number; from: V3; to: V3 } | null;
+  } | null = null;
 
   /** Fase 34: el líquido de un depósito (carga `i`) */
   addSlosh(i: number, def: SloshDef) { this.slosh.push({ i, def, p: null, v: { x: 0, z: 0 } }); }
@@ -183,7 +192,36 @@ export class Works {
   }
 
   /** Fase 34, antes de cada paso (t = reloj de la física): barcaza y líquido */
-  stepHard(loads: Load[], dt: number, t: number) {
+  stepHard(loads: Load[], dt: number, t: number, softs: SoftZone[] = []) {
+    loads.forEach((l, i) => {
+      if (l.kind !== 'wreckcar' || !l.body.isDynamic()) return;
+      const w = waterStep(l, this.water.get(i) ?? 0, submerged(l, softs), dt);
+      if (w > 0 || this.water.has(i)) this.water.set(i, w);
+    });
+    const c = this.climb;
+    if (c && c.rise < c.target) {
+      c.rise = Math.min(c.target, c.rise + CLIMB_V * dt);
+      for (const i of c.top) {
+        const h = loads[i].home;
+        loads[i].body.setNextKinematicTranslation({ x: h.x, y: h.y + c.rise, z: h.z });
+      }
+    }
+    if (c?.slide) {
+      // el tramo entra de lado en el hueco y queda fijo; el carril sube al siguiente hueco
+      const s = c.slide, b = loads[s.i].body;
+      s.t = Math.min(SLIDE_T, s.t + dt);
+      const k = s.t / SLIDE_T;
+      b.setNextKinematicTranslation({ x: s.from.x + (s.to.x - s.from.x) * k, y: s.from.y + (s.to.y - s.from.y) * k, z: s.from.z + (s.to.z - s.from.z) * k });
+      b.setNextKinematicRotation({ x: 0, y: 0, z: 0, w: 1 });
+      if (s.t >= SLIDE_T) {
+        c.slide = null;
+        c.done++;
+        if (c.rail >= 0) {
+          const h = loads[c.rail].home;
+          loads[c.rail].body.setNextKinematicTranslation({ x: h.x, y: h.y + c.done * c.H, z: h.z });
+        }
+      }
+    }
     if (this.barge) {
       const b = loads[this.barge.i].body, p = bargePose(this.barge.def, t + dt);
       b.setNextKinematicTranslation(p.t);
@@ -226,8 +264,8 @@ export class Works {
    * bloques a menos de BREAK_R (antes del paso, para que el golpe empuje los bloques ya sueltos); después, lo que ya
    * no está unido al suelo por ninguna junta se suelta entero (se cae).
    */
-  step(world: RAPIER.World, loads: Load[], dt: number, t = 0) {
-    this.stepHard(loads, dt, t);
+  step(world: RAPIER.World, loads: Load[], dt: number, t = 0, softs: SoftZone[] = []) {
+    this.stepHard(loads, dt, t, softs);
     if (!this.joints.length) return;
     const hit: V3[] = [];
     let push: V3 | null = null;
@@ -290,6 +328,7 @@ export class Works {
       left: this.left, dumped: this.dumped, spilled: this.spilled, broken: this.broken,
       slosh: this.slosh.map((x) => ({ p: x.p ? { ...x.p } : null, v: { ...x.v } })), spills: this.spills,
       links: this.links.map((k) => k.j.handle),
+      water: [...this.water], climb: this.climb ? { rise: this.climb.rise, target: this.climb.target, done: this.climb.done, slide: this.climb.slide ? structuredClone(this.climb.slide) : null } : null,
     };
   }
   import(s: WorksSnap | undefined, w: RAPIER.World) {
@@ -301,9 +340,12 @@ export class Works {
     (s.slosh ?? []).forEach((x, k) => { const o = this.slosh[k]; if (o) { o.p = x.p ? { ...x.p } : null; o.v = { ...x.v }; } });
     this.spills = s.spills ?? 0;
     (s.links ?? []).forEach((h, k) => { if (this.links[k]) this.links[k].j = w.getImpulseJoint(h); });
+    this.water = new Map(s.water ?? []);
+    if (s.climb && this.climb) Object.assign(this.climb, { rise: s.climb.rise, target: s.climb.target, done: s.climb.done, slide: s.climb.slide ? structuredClone(s.climb.slide) : null });
   }
 }
-export type WorksSnap = Omit<ReturnType<Works['export']>, 'slosh' | 'spills' | 'links'> & Partial<Pick<ReturnType<Works['export']>, 'slosh' | 'spills' | 'links'>>;
+type WorksX = ReturnType<Works['export']>;
+export type WorksSnap = Omit<WorksX, 'slosh' | 'spills' | 'links' | 'water' | 'climb'> & Partial<Pick<WorksX, 'slosh' | 'spills' | 'links' | 'water' | 'climb'>>;
 
 /** Alto del montón de material (cono de MOUND_H m con todo; baja con la raíz de lo que queda) */
 export const MOUND_H = 3;

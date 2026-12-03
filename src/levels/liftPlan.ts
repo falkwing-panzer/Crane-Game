@@ -144,6 +144,8 @@ export function liftPlan(T: CraneSpec, L: Level, g: Ghost, configs = planConfigs
     const stack = L.zones.some((zn) => zn.stack !== undefined);
     const place = zones.length ? zones.reduce((a, b) => ((stack ? RANK[b.grade] < RANK[a.grade] : RANK[b.grade] > RANK[a.grade]) ? b : a)) : null;
     const gr = place && RANK[place.grade] < RANK[pick.grade] ? place.grade : pick.grade;
+    // fase 35: lo que ya está montado (la grúa torre del trepado) no se iza
+    if (c.fixed || c.top || c.rail) return { crate: c, need, pick, place: null, grade: 'ok' };
     return { crate: c, need, pick, place, grade: gr };
   });
   return { site: siteProblem(T, L, g, boxes), crates };

@@ -19,8 +19,15 @@ export interface LevelCrate {
   x: number; z: number; w: number; d: number; h: number; m: number; label: string; color: string; kind: string; fragile?: number;
   /** Tándem (fase 10, no está en la referencia): orejetas en el marco de la carga (0 = cabeza, 1 = pie) */
   lugs?: { x: number; y: number; z: number }[];
-  /** Se coloca de pie sobre su eje x (la columna del tándem va tumbada a lo largo de x) */
-  stand?: 'x';
+  /** Se coloca de pie sobre su eje x (la columna del tándem va tumbada a lo largo de x); fase 35, z (el camión volcado) */
+  stand?: 'x' | 'z';
+  /**
+   * Fase 35: orden de montaje (se atornilla al dejarla en su zona si las anteriores ya están); pieza fija desde el
+   * principio; parte de arriba de la grúa torre que sube la jaula de trepado; plataforma del carril de la jaula.
+   */
+  seq?: number; fixed?: boolean; top?: boolean; rail?: boolean;
+  /** Fase 35: altura de apoyo dada (la grúa torre: la pluma va al lado de la cabeza, no encima de nada) */
+  y?: number;
   /** Cesta de personal (fase 23): operarios dentro; límites más estrictos mientras cuelga */
   people?: number;
   /**
@@ -43,6 +50,9 @@ export interface Level {
   name: string; type: string;
   /** Fase 34: cargas difíciles (sus reglas) y barcaza con olas */
   hard?: boolean;
+  /** Fase 35: piezas que se atornillan en orden (`LevelCrate.seq`) y trepado de la grúa torre */
+  bolt?: boolean;
+  climb?: { n: number; H: number; top: number; rail: { x: number; z: number }; gap: { x: number; z: number } };
   barge?: import('../physics/hard').BargeDef;
   /** Tiempo de referencia para la tercera estrella (s) */
   par: number;
@@ -60,7 +70,7 @@ export interface Level {
   brief: string; tips: string[];
   boxes: LevelBox[]; crates: LevelCrate[]; zones: LevelZone[];
   lines?: PowerLine[];
-  soft?: { x: number; z: number; w: number; d: number; kind: SoftKind }[];
+  soft?: { x: number; z: number; w: number; d: number; kind: SoftKind; y?: number }[];
   /** Medidas de la obra (m, x y z) si no es la de la referencia (WW × WD). Fase 10. */
   size?: [number, number];
   /** Izaje en tándem (fase 10): grúa principal (orejeta 0) y de cola (orejeta 1) de la primera carga */

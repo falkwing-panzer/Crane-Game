@@ -122,7 +122,7 @@ export class PlanView {
   private ring(k: number) {
     let r = this.rings.get(k);
     if (!r) {
-      const need = this.L.crates[k].m + this.T.hookM;
+      const need = (this.L.crates[k].declared ?? this.L.crates[k].m) + this.T.hookM;
       const h = crateNeedH(this.L, k);
       r = { ok: usefulContour(this.T, this.configs, need, PLAN_MARGIN, 36, h), max: usefulContour(this.T, this.configs, need, 1, 36, h) };
       this.rings.set(k, r);

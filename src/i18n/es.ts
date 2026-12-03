@@ -896,6 +896,20 @@ export const es = {
     spreaderOff: 'Balancín: tramos sueltos',
     spreaderEmpty: 'No hay tramos de tubería bajo los puntos del balancín (bájalo casi hasta tocarlos)',
   },
+  /** Fase 35: montaje y trepado de la grúa torre, rescates */
+  climb: {
+    order: (what: string) => `Primero va ${what}`,
+    bolted: (what: string) => `${what} atornillada en su sitio`,
+    finished: 'El trepado ya está terminado',
+    busy: 'La jaula está trabajando: espera',
+    needRail: 'Deja el tramo nuevo de pie en el carril de la jaula y suéltalo',
+    lost: 'El tramo nuevo tiene que estar en el carril para meterlo',
+    release: 'Suelta el tramo antes de mover la jaula',
+    rising: 'La jaula sube la parte de arriba un tramo',
+    sliding: 'El tramo nuevo entra en el hueco',
+    damageTitle: 'Rescate dañado',
+    damage: (v: number, max: number) => `Lo apoyaste a ${v.toFixed(2).replace('.', ',')} m/s y se dañó más: hacía falta menos de ${String(max).replace('.', ',')} m/s.`,
+  },
   /** Fase 34: ramales del cable */
   reeve: {
     fixed: 'Esta grúa no cambia de ramales',

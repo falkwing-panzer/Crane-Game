@@ -90,10 +90,12 @@ export interface Run extends SmoothRun {
    * derrames del depósito ya contados; tiempo con la tubería doblada.
    */
   cogT: number; cogW: number; ovT: number; ovW: number; spl: number; bendT: number;
+  /** Fase 35: último aviso del montaje (para no repetirlo cada paso) */
+  boltMsg: string;
 }
 
 export const newRun = (): Run => ({ t: 0, done: false, hard: 0, bumps: 0, prox: 0, maxLmi: 0, bumpCd: 0, lineD: Infinity, inProx: false, wind: 0,
-  peakLabel: '', peakMass: 0, peakR: 0, peakCrane: '', maxR: 0, maxRLabel: '', heavy: 0, heavyLabel: '', excl: 0, inExcl: false, exclT: 0, skips: 0, checked: 0, lifted: 0, bkT: 0, tDone: 0, late: 0, wlT: 0, cogT: 0, cogW: 0, ovT: 0, ovW: 0, spl: 0, bendT: 0, ...newSmooth() });
+  peakLabel: '', peakMass: 0, peakR: 0, peakCrane: '', maxR: 0, maxRLabel: '', heavy: 0, heavyLabel: '', excl: 0, inExcl: false, exclT: 0, skips: 0, checked: 0, lifted: 0, bkT: 0, tDone: 0, late: 0, wlT: 0, cogT: 0, cogW: 0, ovT: 0, ovW: 0, spl: 0, bendT: 0, boltMsg: '', ...newSmooth() });
 
 /** Qué se juega, sacado de la URL */
 export interface SessionDef {

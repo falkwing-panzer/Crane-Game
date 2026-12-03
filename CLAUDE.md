@@ -300,6 +300,10 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   dice el peso real), 33 "Depósito con agua" (líquido como péndulo interno), 34 "Tubería por tramos" (tres tramos con
   juntas; balancín de tres puntos como accesorio) y 35 "Barcaza con oleaje". Pruebas en `levels/hard.test.ts`. Después, el
   punto 6: ramales del cable con la tecla **8** (`crane/reeving.ts`, pruebas en `crane/reeving.test.ts`).
+- **Fase 35** (trabajos especiales): niveles 36 "Camión volcado" y 37 "Coche en el río" (rescates con tiempo), 38
+  "Montaje de grúa torre" (piezas que se atornillan en su sitio y en orden) y 39 "Trepado de la grúa torre" (jaula
+  con la tecla I). Pruebas en `levels/special.test.ts`. La grúa torre montada queda en pie, pero **no se maneja**
+  después (sería una grúa nueva con sus datos).
 
 ### Mapa del código
 - `src/crane/cranes.ts`: `CRANES` (las 11 grúas; el literal se copió tal cual de la referencia y una prueba lo compara),
@@ -560,6 +564,10 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   `LevelCrate.cog`/`picks`/`declared`/`liquid`/`group`, `game/hardRules.ts` (`hardRules`, `maxBend`, umbrales),
   `Run.cogT`/`cogW`/`ovT`/`ovW`/`spl`/`bendT`, `levels/hardLevels.ts` (`HARD_LEVELS` = 31–35 al final de
   `ALL_LEVELS`). En `rigging.ts`: argollas de los puntos, cables del balancín, barcaza sin etiqueta. Textos en `t.hard`.
+- Fase 35: `levels/specialLevels.ts` (`SPECIAL_LEVELS` = 36–39), `game/climb.ts` (`boltStep`, `isBolted`,
+  `climbAction`), `submerged`/`waterStep`/`CLIMB_V`/`SLIDE_T` en `hard.ts`, `Works.water`/`climb` (con `slide`),
+  `Level.bolt`/`climb`, `LevelCrate.seq`/`fixed`/`top`/`rail`/`y`, `stand: 'z'` (con signo: las ruedas abajo),
+  `SoftZone.y` (superficie del agua), evento `land` con `kind`, textos en `t.climb`.
 - `src/ui/input.ts`, `hud.ts`: teclas, HUD y cartel de vuelco. En desarrollo, `window.__gruas` (S, C, phys, ctx, dyn, pose,
   cut…, de la grúa que se maneja; `units`, todas) y `__gruas.advance(s)`, que avanza la simulación sin `requestAnimationFrame` (el panel oculto del navegador no
   dibuja cuadros; así se puede probar desde la consola).
@@ -1264,6 +1272,19 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   cabrestante va máximos/ramales veces más rápido, como mucho ×2,5 (`StepLimits.hoistK`). La tecla 8 baja de dos en
   dos (…, 4, 2, 1) y vuelve a los máximos; tarda 20 s (`S.rv`/`S.rvF`, la grúa quieta), con el gancho apoyado y sin
   carga. La masa del gancho no cambia (no se encontró el peso de cada motón). Se dibujan como mucho 8 ramales.
+- **Trabajos especiales (fase 35)**, datos del juego: camión de 8 × 3 × 2,5 m y 12 t tumbado (caja con `y` vertical;
+  de pie = `z` hacia arriba), centro de gravedad 0,35 m hacia las ruedas y dos puntos en el canto de arriba: del canto
+  del techo gira sobre el de las ruedas, sube colgando ~36° y al bajarlo termina sobre las ruedas; del otro canto
+  vuelve a quedar tumbado. Daño = apoyarlo a más de 0,8 m/s (`fragile` con su propio cartel). Coche de 1,4 t en un
+  río con la superficie a 1 m (`SoftZone.y`): sumergido, freno de 2/s por fracción sumergida y se llena hasta 0,8 de
+  su masa en agua (0,6 t/s); fuera escurre a 0,06 t/s; el agua pesa lo que no compensa el empuje y cuenta en el LMI y
+  la tensión (`groupExtra`). Grúa torre: base 4 × 4 × 1,5 m y 10 t sobre un pedestal, tramos de 2 × 2 × 5 m y 3 t,
+  cabeza 4 t, pluma de 24 m y 5 t, contrapluma de 8 m y 3 t, contrapeso de 6 t. **Atornillar**: la pieza en la zona
+  con su nombre (con la tolerancia de `inZone` y zonas 0,4 m más grandes que la pieza), a menos de 0,15 m/s y con
+  las anteriores ya fijas pasa a cuerpo `Fixed` (también colgando del gancho: la pluma y la contrapluma no apoyan en
+  nada). **Trepado**: la parte de arriba es cinemática y sube 5 m a 0,25 m/s; el tramo nuevo, de pie en el carril
+  (una plataforma cinemática al lado de la torre, a la altura del hueco), entra de lado en 4 s y queda fijo; el carril
+  sube al siguiente hueco. El tramo no puede entrar desde arriba (la parte de arriba lo tapa): por eso el carril.
 - **Repeticiones (fase 28)**: son la grabación de la fase 15 desde el principio del turno + la URL de la partida;
   al abrirla se monta la misma partida y se vuelve a simular. Van detrás de `#` (pueden ser largas y no se mandan al
   servidor). Seguir una partida guardada o rebobinar deja el turno sin repetición (`cleanRun`). Mientras se ve no
@@ -1514,6 +1535,9 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   teletransportando piezas); falta comprobar que se pueden jugar enteros y su dificultad. La almeja no se dibuja
   abierta o cerrada (solo el aviso); el imán no se ve encendido. Los mandos del mando (gamepad) no tienen la tecla de
   accesorio (en táctil está en "Más"). El banco mide el muro de pie, no el derrumbe.
+- Fase 35: los guiones de las pruebas enderezan el camión y hacen el trepado y el montaje (este, poniendo las piezas
+  en su sitio a mano); nadie los jugó con los mandos. Las piezas de la grúa torre son cajas (sin celosía). Los
+  rescates tienen tiempo límite (8 y 6 min). Revisar con Jesús las medidas de la grúa torre.
 - Fase 34: ningún guion terminó los niveles 31–35 enteros (las pruebas manejan cada carga por separado); falta
   comprobar su dificultad a mano. El depósito no dibuja el agua moviéndose (solo empuja y avisa al rebosar); los
   cables del balancín se dibujan rectos con el último paso. Al reponer cargas con X, la barcaza salta a su sitio.

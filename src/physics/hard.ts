@@ -89,6 +89,39 @@ export function bargePose(b: BargeDef, t: number): { t: V3; q: { x: number; y: n
   return { t: { x: b.x, y, z: b.z }, q: { w: cz * cx, x: cz * sx, y: sz * sx, z: sz * cx } };
 }
 
+/**
+ * Fase 35: lo que se saca del río. Sumergida (fracción `sub` de su alto bajo la superficie del agua), el agua la frena
+ * (WATER_DRAG por segundo de su velocidad) y se le mete agua hasta `WATER_K`·masa; fuera, escurre a WATER_DRAIN t/s.
+ * El agua de dentro pesa lo que no compensa el empuje: agua·(1 − sub).
+ */
+export const WATER_DRAG = 2, WATER_K = 0.8, WATER_FILL = 0.6, WATER_DRAIN = 0.06;
+
+/** Fracción del alto de la carga bajo el agua (0 fuera del agua) */
+export function submerged(l: Load, softs: { kind: string; x: number; z: number; w: number; d: number; y?: number }[]) {
+  const c = l.body.translation();
+  const s = softs.find((q) => q.kind === 'water' && Math.abs(c.x - q.x) < q.w / 2 && Math.abs(c.z - q.z) < q.d / 2);
+  if (!s) return 0;
+  const bottom = c.y - l.half.y;
+  return Math.max(0, Math.min(1, ((s.y ?? 0) - bottom) / (2 * l.half.y)));
+}
+
+/** Un paso del agua de una carga: devuelve el agua de dentro (t) después del paso */
+export function waterStep(l: Load, water: number, sub: number, dt: number) {
+  const b = l.body, v = b.linvel(), m = b.mass();
+  if (sub > 0) {
+    b.addForce({ x: -WATER_DRAG * m * sub * v.x, y: -WATER_DRAG * m * sub * v.y, z: -WATER_DRAG * m * sub * v.z }, true);
+  }
+  const max = WATER_K * l.mass;
+  water = sub > 0.4 ? Math.min(max, water + WATER_FILL * dt) : Math.max(0, water - WATER_DRAIN * dt);
+  if (water > 0) b.addForce({ x: 0, y: -water * G * (1 - sub), z: 0 }, true);
+  return water;
+}
+
+/** Fase 35, trepado: velocidad de la jaula (m/s) */
+export const CLIMB_V = 0.25;
+/** Segundos que tarda el tramo nuevo en entrar de lado en el hueco */
+export const SLIDE_T = 4;
+
 /** Juntas de la tubería por tramos: revolución alrededor de z (se dobla en vertical) con un resorte que la endereza */
 export const PIPE_K = 90, PIPE_D = 60, PIPE_LIM = 0.35, PIPE_GAP = 0.04;
 
