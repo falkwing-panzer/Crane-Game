@@ -5,6 +5,7 @@ import { lit, type LitMat } from './models/materials';
 import type { CraneSpec } from '../crane/cranes';
 import { HOOK_HALF_H, type Load, type Physics } from '../physics/world';
 import { hookFalls, hookScale } from './models/layout';
+import { DRAW_FALLS_MAX } from '../crane/reeving';
 import { apply, rotate, type Quat } from '../crane/pose';
 import { tieLug } from '../crane/tiedown';
 import type { BodyT, UnitFrame } from '../game/interp';
@@ -43,8 +44,11 @@ const _up = new THREE.Vector3(0, 1, 0);
 export class Rigging {
   private hook = new THREE.Group();
   /** Ramales del cable entre la cabeza y el bloque del gancho */
-  private falls: THREE.InstancedMesh;
+  private fallMesh: THREE.InstancedMesh;
   private nFalls: number;
+  /** Fase 34: ramales que lleva la grúa (sin poner = los de siempre, `hookFalls`); se dibujan como mucho DRAW_FALLS_MAX */
+  falls: number | undefined = undefined;
+  private ropesMax: number;
   /** Cada ramal del cable, simulado como cadena de puntos cuando está flojo (fase 15 C) */
   private ropes: RopeSim[];
   private hb: number;
@@ -69,7 +73,8 @@ export class Rigging {
     const dark = lit({ color: '#2a2e33' });
     const hb = (this.hb = hookScale(T));
     this.nFalls = hookFalls(T);
-    this.ropes = Array.from({ length: this.nFalls }, () => new RopeSim(FALL_SEG));
+    this.ropesMax = Math.max(this.nFalls, DRAW_FALLS_MAX);
+    this.ropes = Array.from({ length: this.ropesMax }, () => new RopeSim(FALL_SEG));
 
     // Gancho: bloque de poleas (de −0,05 a +0,5, como el cuerpo de Rapier) + vástago + gancho. Origen = centro del cuerpo.
     const parts: [THREE.Material, THREE.BufferGeometry, number, number, number, number, number, number][] = [
@@ -103,10 +108,10 @@ export class Rigging {
     scene.add(this.hook);
 
     // fase 15: cada ramal en FALL_SEG tramos, para dibujarlo en catenaria cuando el cable está flojo
-    this.falls = new THREE.InstancedMesh(cyl, lit({ color: '#2a2c2e' }), this.nFalls * FALL_SEG);
-    this.falls.castShadow = true;
-    this.falls.frustumCulled = false;
-    scene.add(this.falls);
+    this.fallMesh = new THREE.InstancedMesh(cyl, lit({ color: '#2a2c2e' }), this.ropesMax * FALL_SEG);
+    this.fallMesh.castShadow = true;
+    this.fallMesh.frustumCulled = false;
+    scene.add(this.fallMesh);
 
     // un material por masa (la etiqueta de la textura dice las toneladas); las piezas pesadas, en acero
     // cargas de los niveles: su color y su etiqueta (CT de la referencia)
@@ -193,14 +198,16 @@ export class Rigging {
     const h = f.head, top = pt(hk, 0, HOOK_HALF_H, 0);
     _lat.copy(lat);
     _hx.set(1, 0, 0).applyQuaternion(this.hook.quaternion);
-    const n = this.nFalls;
+    const n = this.falls === undefined ? this.nFalls : Math.min(this.falls, DRAW_FALLS_MAX);
+    this.fallMesh.count = n * FALL_SEG;
     // cable flojo: solo con el gancho o su carga apoyados (colgando, el gancho va unos cm por detrás del cabrestante al
     // bajar y eso no es cable flojo). Lo que sobra cae por su peso (RopeSim) y se amontona donde está apoyado el gancho
     // (no baja de su fondo ni del suelo). Amarrado o tenso, recto.
     const slack = p.hookSupported() ? f.S.cable - Math.hypot(top.x - h.x, top.y - h.y, top.z - h.z) : 0;
     const floor = Math.max(0.03, top.y - 2 * HOOK_HALF_H);
     for (let i = 0; i < n; i++) {
-      const o = (i - (n - 1) / 2);
+      // con muchos ramales se juntan para caber en el motón (4 ramales: como siempre)
+      const o = (i - (n - 1) / 2) * (n > 4 ? 3 / (n - 1) : 1);
       _a.set(h.x, h.y, h.z).addScaledVector(_lat, o * 0.13);
       _b.set(top.x, top.y, top.z).addScaledVector(_hx, o * 0.3 * this.hb);
       const len = _a.distanceTo(_b) + (slack > SLACK_MIN ? slack : 0);
@@ -212,10 +219,10 @@ export class Rigging {
         if (len > 1e-6) _q.setFromUnitVectors(_up, _d.normalize());
         // un poco más largo que el tramo: sin huecos en los quiebres de la curva
         _m4.compose(_a.addScaledVector(_d, len / 2), _q, _s.set(0.025, len + 0.02, 0.025));
-        this.falls.setMatrixAt(i * FALL_SEG + k, _m4);
+        this.fallMesh.setMatrixAt(i * FALL_SEG + k, _m4);
       }
     }
-    this.falls.instanceMatrix.needsUpdate = true;
+    this.fallMesh.instanceMatrix.needsUpdate = true;
 
     const lb = (l: Load) => loads[p.loads.indexOf(l)];
     for (const [l, m] of this.loadMeshes) {

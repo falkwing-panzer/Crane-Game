@@ -27,7 +27,7 @@ const shown = (g: ReturnType<typeof helpGroups>) => g.filter((x) => x.title !== 
 describe('ayuda de controles (fase 13)', () => {
   it('con todo activado lista la tecla de cada acción', () => {
     const text = shown(helpGroups(ALL, DEFAULT_KEYS));
-    expect(ACTIONS.length).toBe(34); // fase 15: rebobinar; fase 20: tabla de cargas; fase 23: lista de chequeo; fase 26: cuerdas guía; fase 33: accesorio
+    expect(ACTIONS.length).toBe(35); // fase 15: rebobinar; fase 20: tabla de cargas; fase 23: lista de chequeo; fase 26: cuerdas guía; fase 33: accesorio; fase 34: ramales
     for (const a of ACTIONS) {
       expect(text, `falta ${a}`).toMatch(new RegExp(`(^|[\\s/])${reEsc(keyLabel(DEFAULT_KEYS[a]))}([\\s/]|$)`, 'm'));
     }

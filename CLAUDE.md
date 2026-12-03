@@ -77,7 +77,7 @@ Botón **Opciones** (columna izquierda): recuadro del gancho, vibración del man
 **Esc** también salta la repetición del fallo.
 Fase 26: **Z / U** cuerdas guía (girar la carga colgada a la izquierda / derecha).
 Fase 29: selector **Idioma** en la columna izquierda (`?idioma=es|en`).
-Fase 33: **I** accesorio del gancho (abrir / cerrar la almeja o la pinza, encender / apagar el imán o el vibrohincador).
+Fase 34: **8** ramales del cable (con el gancho apoyado y sin carga; 20 s). Fase 33: **I** accesorio del gancho (abrir / cerrar la almeja o la pinza, encender / apagar el imán o el vibrohincador).
 Fase 30: tándem para dos (`?coop=1`): el **jugador 2** usa un mando (el mapa de siempre; **Y** cambia la cámara de su
 mitad; Tab no hace nada). Fase 32: **mandos táctiles** en celular y tableta (`?tactil=1` para forzarlos).
 
@@ -298,8 +298,8 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
 - **Fase 34** (cargas difíciles; bloque C con total autonomía): niveles 31 "Carga descentrada" (centro de gravedad
   a un lado y tres puntos de enganche marcados), 32 "Albarán equivocado" (el LMI calcula con el albarán; la tensión
   dice el peso real), 33 "Depósito con agua" (líquido como péndulo interno), 34 "Tubería por tramos" (tres tramos con
-  juntas; balancín de tres puntos como accesorio) y 35 "Barcaza con oleaje". El punto 6 (ramales del gancho) **no se
-  hizo**: necesita datos de Jesús. Pruebas en `levels/hard.test.ts`.
+  juntas; balancín de tres puntos como accesorio) y 35 "Barcaza con oleaje". Pruebas en `levels/hard.test.ts`. Después, el
+  punto 6: ramales del cable con la tecla **8** (`crane/reeving.ts`, pruebas en `crane/reeving.test.ts`).
 
 ### Mapa del código
 - `src/crane/cranes.ts`: `CRANES` (las 11 grúas; el literal se copió tal cual de la referencia y una prueba lo compara),
@@ -1256,6 +1256,14 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   (detrás de las cargas del nivel en `phys.loads`) movida con el reloj de la física (sube ±0,35 m, cabecea 0,02 y
   balancea 0,025 rad, 7 s); empieza nivelada (si no, el primer paso lanzaba los contenedores). Descargar, no cargar
   (una zona que se mueve con la barcaza no existe).
+- **Ramales del cable (fase 34, punto 6)**: tiro por ramal de hojas técnicas públicas de grúas parecidas, buscado por
+  Claude y aprobado por Jesús (`LINE_PULL`; City 25, AT 500-8 y AT 650-8 estimados; LR 3000 y SK 60 sin cambio).
+  Ramales máximos = los que hacen falta para la capacidad estructural máxima + gancho (AT 60: 14). **Por defecto, los
+  máximos** (`C.falls` sin poner): capacidad y velocidad de siempre, así ningún nivel cambia. Con menos ramales,
+  `structCap` = mín(la de siempre, tiro × ramales) (lo usan los cortes, la tabla de cargas y `ratedCap`) y el
+  cabrestante va máximos/ramales veces más rápido, como mucho ×2,5 (`StepLimits.hoistK`). La tecla 8 baja de dos en
+  dos (…, 4, 2, 1) y vuelve a los máximos; tarda 20 s (`S.rv`/`S.rvF`, la grúa quieta), con el gancho apoyado y sin
+  carga. La masa del gancho no cambia (no se encontró el peso de cada motón). Se dibujan como mucho 8 ramales.
 - **Repeticiones (fase 28)**: son la grabación de la fase 15 desde el principio del turno + la URL de la partida;
   al abrirla se monta la misma partida y se vuelve a simular. Van detrás de `#` (pueden ser largas y no se mandan al
   servidor). Seguir una partida guardada o rebobinar deja el turno sin repetición (`cleanRun`). Mientras se ve no
@@ -1420,9 +1428,8 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
 ### Pendientes
 - **Bloque C en marcha** (Jesús pidió hacerlo entero con total autonomía y parar si se acaba el contexto): hechas la
   33 y la 34 en la rama `fase-33` (sobre `fase-32`, que es el PR #38, abierto; nada de la 33 ni de la 34 subido).
-  **Pregunta para Jesús (fase 34, punto 6)**: ramales del gancho (más ramales = más capacidad y gancho más lento): la
-  referencia solo los dibuja (`hookFalls`); hacen falta la capacidad por ramal (o del cable) y cuántos ramales admite
-  cada grúa. Siguiente: 35 (rescates; la torre fija necesita sus medidas), 37 (nieve, radio, modo
+  Jesús pidió (2 dic.) hacer el bloque entero; si se acaba el límite de uso, parar y retomarlo hacia las 4:00.
+  Siguiente: 35 (rescates; la torre fija necesita sus medidas), 37 (nieve, radio, modo
   foto), 38 (guion de la historia), 39 (zip para itch.io y galería; las cuentas, Tauri y Steam necesitan a Jesús).
   36, 40 y 41 necesitan datos, gafas o servidor: dejar las preguntas.
 - Rapier: si una versión nueva da las fuerzas de las juntas, cambiar la tensión medida por la real (comparando antes).

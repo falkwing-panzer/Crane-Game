@@ -1,3 +1,4 @@
+import { hoistFactor, ropeCap } from '../crane/reeving';
 import type { CraneInput } from '../crane/kinematics';
 import type { DriveInput } from '../crane/drive';
 import { stepCrane, stepOutriggers } from '../crane/kinematics';
@@ -62,6 +63,14 @@ export function controlUnit(ses: Session, u: Unit, dt: number, inp: CraneInput, 
   if (bm) sayOnce(bm);
   const tm = phys.tied ? blockWhileTied(inp) : null;
   if (tm) sayOnce(tm);
+  // fase 34: cambiando los ramales, la grúa no se mueve; al terminar, la capacidad y la velocidad nuevas
+  if (S.rv) {
+    const tried = inp.slew || inp.luff || inp.tele || inp.hoist || inp.jib;
+    inp = { ...inp, slew: 0, luff: 0, tele: 0, hoist: 0, jib: 0 };
+    if (tried) sayOnce(t.reeve.busy);
+    S.rv = Math.max(0, S.rv - dt);
+    if (!S.rv) { C.falls = S.rvF; say(t.reeve.done(S.rvF!, ropeCap(T, S.rvF)), 2.5); }
+  }
   const teleMax = teleLimit(T, S);
   if (inp.tele > 0 && S.Lb >= teleMax - 1e-6 && teleMax < T.boom.max) {
     sayOnce(t.msg.teleLimit(teleMax));
@@ -78,6 +87,7 @@ export function controlUnit(ses: Session, u: Unit, dt: number, inp: CraneInput, 
     lmi: bypass ? () => 0 : (s) => { C.jibRel = s.jibRel; return lmiStatic(T, C, md, s.Lb, s.ang, s.slew, mEval); },
     L0: lmiStatic(T, C, md, S.Lb, S.ang, S.slew, mEval),
     noHoistUp: noHoistUp && !bypass,
+    hoistK: hoistFactor(T, C.falls),
     tilted: S.phi > TILTED_PHI, // la inclinación limita los movimientos aunque el LMI esté puenteado
     teleMax,
     // la bandeja del superlift no atraviesa obstáculos al girar (boomHit de la referencia)

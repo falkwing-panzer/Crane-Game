@@ -57,6 +57,7 @@ export const es = {
       reset: 'reponer la carga (prueba libre)', bypass: 'puentear el LMI (prueba libre)', rewind: 'rebobinar 10 s (prueba libre)', mute: 'sonido sí / no',
       help: 'abrir / cerrar la ayuda', chart: 'tabla de cargas', checklist: 'lista de chequeo (niveles con gente)',
       tool: 'accesorio: abrir / cerrar, encender / apagar',
+      reeve: 'ramales del cable (menos ramales: gancho más rápido, menos capacidad)',
     },
     groups: { drive: 'Conducción', crane: 'Pluma y gancho', mount: 'Montajes', game: 'Juego' },
   },
@@ -895,6 +896,17 @@ export const es = {
     spreaderOff: 'Balancín: tramos sueltos',
     spreaderEmpty: 'No hay tramos de tubería bajo los puntos del balancín (bájalo casi hasta tocarlos)',
   },
+  /** Fase 34: ramales del cable */
+  reeve: {
+    fixed: 'Esta grúa no cambia de ramales',
+    busy: 'Cambiando los ramales del cable: espera a que termine',
+    noLoad: 'Para cambiar los ramales, suelta la carga',
+    ground: 'Para cambiar los ramales, apoya el gancho en el suelo',
+    start: (n: number, s: number) => `Pasando el cable a ${n} ${n === 1 ? 'ramal' : 'ramales'} (${s} s)`,
+    done: (n: number, cap: number) => `Cable a ${n} ${n === 1 ? 'ramal' : 'ramales'}: aguanta ${cap.toFixed(1).replace('.', ',')} t`,
+    hud: (n: number, cap: string) => `Ramales <b>${n}</b> · cable <b>${cap} t</b>`,
+    hudBusy: (n: number, s: number) => `Ramales → ${n} (${Math.ceil(s)} s)`,
+  },
   /** Fase 34: cargas difíciles */
   hard: {
     tiltWarn: (d: number) => `La carga sube ladeada ${d}°: bájala y engánchala en otro punto`,
@@ -914,7 +926,7 @@ export const es = {
   touch: {
     left: 'giro · pluma', leftDrive: 'marcha · dirección', right: 'cable · telescopio',
     drive: '🚚 Conducir', fine: 'Fino', more: '⋯ Más', hook: 'Gancho', outriggers: 'Estabiliz.', view: 'Cámara',
-    extra: { ballast: 'Lastre', yguy: 'Y-guy', mount: 'Montaje', tool: 'Accesorio', chart: 'Tabla de cargas', switch: 'Cambiar de grúa', help: 'Ayuda' } as Record<string, string>,
+    extra: { ballast: 'Lastre', yguy: 'Y-guy', mount: 'Montaje', tool: 'Accesorio', reeve: 'Ramales', chart: 'Tabla de cargas', switch: 'Cambiar de grúa', help: 'Ayuda' } as Record<string, string>,
   },
   /** Fase 29: selector de idioma */
   lang: {

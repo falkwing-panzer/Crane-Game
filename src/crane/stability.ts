@@ -1,3 +1,4 @@
+import { ropeCap } from './reeving';
 // Modelo analítico de estabilidad y LMI, portado de referencia/crane-v20.html
 // (KF, yNoGuy, reach, structCap, supportRect, craneMasses, tipUtil, lmiStatic, ratedCap).
 // Las fórmulas son las de la referencia; las pruebas comparan ambas con tolerancia 1e-6.
@@ -28,6 +29,8 @@ export interface CraneConfig {
   jibRel: number;
   /** Radio actual del lastre superlift (m) */
   slR: number;
+  /** Fase 34: ramales del cable (sin poner = los máximos: la capacidad del cable no limita) */
+  falls?: number;
 }
 
 /** Configuración al cargar un nivel (como loadLevel de la referencia): sin lastre, sin Y-guy, sin plumín. */
@@ -59,7 +62,8 @@ export function structCap(T: CraneSpec, C: CraneConfig, Lb: number) {
       : T.structMax - ((Lb - T.boom.min) / (T.boom.max - T.boom.min)) * (T.structMax - T.structMin)) *
     (T.yguy && !C.yOn ? yNoGuy(Lb) : 1);
   if (T.tower) c = Lb <= 13.2 ? T.structMax : (132 - (Lb - 13.2) * 0.641) / Lb;
-  return C.jib ? Math.min(c, C.jib.cap) : c;
+  // fase 34: con menos ramales, el cable aguanta menos (`ropeCap`, Infinity con los ramales máximos)
+  return Math.min(C.jib ? Math.min(c, C.jib.cap) : c, ropeCap(T, C.falls));
 }
 
 export function supportRect(T: CraneSpec, md: SupportMode): SupportRect {

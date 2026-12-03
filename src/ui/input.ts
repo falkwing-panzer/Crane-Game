@@ -60,6 +60,7 @@ export class Input {
   onChecklist: () => void = () => {};
   /** Fase 33: accesorio del gancho (I) */
   onTool: () => void = () => {};
+  onReeve: () => void = () => {};
   /** H: ayuda de controles (fase 13) */
   onHelp: () => void = () => {};
   /** Esc: cerrar la ayuda (fase 13) */
@@ -77,7 +78,7 @@ export class Input {
       hook: () => this.onHook(), outriggers: () => this.onOutriggers(), ballast: () => this.onBallast(), yguy: () => this.onYGuy(),
       mount: () => this.onMount(), view: () => this.onView(), switch: () => this.onSwitch(), reset: () => this.onReset(),
       bypass: () => this.onBypass(), rewind: () => this.onRewind(), mute: () => this.onMute(), chart: () => this.onChart(), checklist: () => this.onChecklist(),
-      tool: () => this.onTool(),
+      tool: () => this.onTool(), reeve: () => this.onReeve(),
     };
     addEventListener('keydown', (e) => {
       const code = normCode(e.code);
@@ -169,7 +170,7 @@ export class Input {
     const act: Record<Exclude<TouchTap, 'help'>, () => void> = {
       hook: () => this.onHook(), outriggers: () => this.onOutriggers(), view: () => this.onView(), ballast: () => this.onBallast(),
       yguy: () => this.onYGuy(), mount: () => this.onMount(), chart: () => this.onChart(), switch: () => this.onSwitch(),
-      tool: () => this.onTool(),
+      tool: () => this.onTool(), reeve: () => this.onReeve(),
     };
     act[a]();
   }

@@ -1,3 +1,4 @@
+import { canReeve, fallsOf, ropeCap } from '../crane/reeving';
 import { Daylight } from '../render/daylight';
 import * as THREE from 'three';
 import { CRANES, isCrawler, type CraneSpec } from '../crane/cranes';
@@ -547,6 +548,7 @@ export class Presenter {
     units.forEach((u, i) => {
       const fu = f.units[i];
       u.crane.update(fu.S, fu.pose, u.C.slR);
+      u.rig.falls = u.C.falls;
       u.rig.update(u.crane.lateral(_lat), fu, f.loads, dt);
     });
     const fa = f.units[units.indexOf(act)];
@@ -652,6 +654,7 @@ export class Presenter {
       jib: T.jibDef ? { text: jibPhase(S.jg), p: S.jg, deg: ((S.ang - S.jibRel) * 180) / Math.PI, len: T.jibDef.len } : null,
       tower: T.tower ? { text: towerPhase(S.er, S.erT), p: S.er } : null,
       side: share !== null ? { deg: (act.sideAng * 180) / Math.PI, max: 6 } : null,
+      falls: canReeve(T) ? { n: fallsOf(T, C.falls), cap: Math.min(T.structMax + T.hookM, ropeCap(T, fallsOf(T, C.falls))), rv: S.rv ?? 0, to: S.rvF ?? 0 } : null,
     });
     this.chart.update({ T, S, C, md, mHook: T.hookM + ses.loadOnHook(act) });
     const o = multi ? units.find((u) => u !== act)! : null;

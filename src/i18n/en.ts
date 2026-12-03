@@ -51,6 +51,7 @@ export const en: Lang = {
       reset: 'reset the load (free test)', bypass: 'bypass the LMI (free test)', rewind: 'rewind 10 s (free test)', mute: 'sound on / off',
       help: 'open / close help', chart: 'load chart', checklist: 'checklist (levels with people)',
       tool: 'attachment: open / close, on / off',
+      reeve: 'rope falls (fewer falls: faster hook, less capacity)',
     },
     groups: { drive: 'Driving', crane: 'Boom and hook', mount: 'Rigging up', game: 'Game' },
   },
@@ -868,6 +869,16 @@ export const en: Lang = {
     spreaderOff: 'Spreader bar: sections released',
     spreaderEmpty: 'There are no pipe sections under the spreader bar points (lower it almost onto them)',
   },
+  reeve: {
+    fixed: 'This crane does not change its falls',
+    busy: 'Re-reeving the rope: wait until it is done',
+    noLoad: 'Release the load to change the falls',
+    ground: 'Set the hook on the ground to change the falls',
+    start: (n: number, s: number) => `Re-reeving to ${n} ${n === 1 ? 'fall' : 'falls'} (${s} s)`,
+    done: (n: number, cap: number) => `Rope on ${n} ${n === 1 ? 'fall' : 'falls'}: holds ${cap.toFixed(1)} t`,
+    hud: (n: number, cap: string) => `Falls <b>${n}</b> · rope <b>${cap} t</b>`,
+    hudBusy: (n: number, s: number) => `Falls → ${n} (${Math.ceil(s)} s)`,
+  },
   hard: {
     tiltWarn: (d: number) => `The load comes up tilted ${d}°: set it down and hook it at another point`,
     tiltTitle: 'Tilted load',
@@ -885,7 +896,7 @@ export const en: Lang = {
   touch: {
     left: 'slew · boom', leftDrive: 'drive · steer', right: 'hoist · telescope',
     drive: '🚚 Drive', fine: 'Fine', more: '⋯ More', hook: 'Hook', outriggers: 'Outriggers', view: 'Camera',
-    extra: { ballast: 'Ballast', yguy: 'Y-guy', mount: 'Rig up', tool: 'Attachment', chart: 'Load chart', switch: 'Switch crane', help: 'Help' } as Record<string, string>,
+    extra: { ballast: 'Ballast', yguy: 'Y-guy', mount: 'Rig up', tool: 'Attachment', reeve: 'Falls', chart: 'Load chart', switch: 'Switch crane', help: 'Help' } as Record<string, string>,
   },
   lang: {
     label: 'Language',
