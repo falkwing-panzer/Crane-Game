@@ -127,14 +127,14 @@ describe('vista de cabina: mirar alrededor', () => {
     expect(inside.visible).toBe(true);
     rig.update(1, S, pose);
     const d0 = c.camera.getWorldDirection(new THREE.Vector3());
-    rig.look2(400, 0); // ratón a la derecha: mira a la derecha (+z)
+    rig.look2(-400, 0); // ratón a la izquierda: se arrastra el paisaje, mira a la derecha (+z)
     expect(rig.lookYaw).toBeLessThan(0);
     rig.update(1, S, pose);
     rig.update(1, S, pose);
     const d1 = c.camera.getWorldDirection(new THREE.Vector3());
     expect(d1.z).toBeGreaterThan(d0.z + 0.3);
     rig.look2(1e6, 1e6);
-    expect(rig.lookYaw).toBeCloseTo(-LOOK_YAW);
+    expect(rig.lookYaw).toBeCloseTo(LOOK_YAW);
     expect(rig.lookPitch).toBeCloseTo(LOOK_UP);
     rig.cycle(S, pose);
     expect(outside.visible).toBe(true);
