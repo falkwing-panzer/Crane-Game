@@ -199,7 +199,7 @@ export class Operator {
     const eT = wrap(aG - a) * rG, eR = rG - r;
     const vT = kp * eT + c * (u.x * tx + u.z * tz), vR = kp * eR + c * (u.x * rx + u.z * rz);
     const k = fine ? 0.3 : 1;
-    const out: Partial<CraneInput> = { slew: clamp(vT / (T.spd.slew * k * r)) };
+    const out: Partial<CraneInput> = { slew: clamp(vT / (T.spd.slew * k * r)), fine };
     // radio: carro (torre), telescopio o pluma (con los topes, como `aim`)
     let m = mode ?? this.mode ?? (T.crawler || T.tower ? 'luff' : 'tele');
     if (!T.tower) {
@@ -264,6 +264,7 @@ export class Operator {
     const lx = x, lz = z;
     const off = { x: o.off?.x ?? 0, z: o.off?.z ?? 0 };
     const yawErr = () => this.yawErr(o);
+    const hist: number[] = [];
     while (true) {
       const tip = this.tip(), sw = this.swing();
       const rx = sw.p.x - tip.x, rz = sw.p.z - tip.z;
@@ -280,7 +281,11 @@ export class Operator {
       const yawOk = Math.abs(yawErr()) < 0.03;
       // amplitud del balanceo: lo apartada que está más lo que le da la velocidad (péndulo del largo que cuelga)
       const w = Math.sqrt(9.81 / Math.max(0.5, tip.y - sw.p.y));
-      const amp = Math.hypot(rx - off.x, rz - off.z, speed / w);
+      // (lo más apartada de su sitio bajo la punta en los últimos 3 s: vale para el péndulo largo y para el rápido
+      // del gancho contra la carga)
+      hist.push(Math.hypot(rx - off.x, rz - off.z));
+      if (hist.length > 180) hist.shift();
+      const amp = hist.length < 60 ? Infinity : Math.max(...hist);
       if (dTip < tol && atY && yawOk && (!(o.calm ?? true) || (dLoad < tol * 1.5 && amp < Math.max(0.15, tol)))) return;
       if (this.t - t0 > (o.maxS ?? 150)) {
         this.note(`go(${x.toFixed(1)}, ${z.toFixed(1)}, ${y.toFixed(1)}) sin llegar: punta a ${dTip.toFixed(2)}, carga a ${dLoad.toFixed(2)} v ${speed.toFixed(2)} bajo ${this.low().toFixed(2)} corte ${this.u.cut} Lb ${this.u.S.Lb.toFixed(2)} ang ${(this.u.S.ang * 57.3).toFixed(1)} giro ${(this.u.S.slew * 57.3).toFixed(1)} phi ${this.u.S.phi.toFixed(4)} vang ${this.u.S.v.ang.toFixed(4)} cable ${this.u.S.cable.toFixed(1)} pulsado ${JSON.stringify(this.last)}`);
@@ -292,12 +297,17 @@ export class Operator {
       // (apoyado en algo no se balancea: seguirlo solo dejaría la punta quieta)
       const a = this.attached, rests = a ? this.phys.isResting(a) : this.phys.hookSupported();
       const ux = clamp(rx - off.x, 1.5), uz = clamp(rz - off.z, 1.5);
-      const mv: Partial<CraneInput> = climbing && lowNow < Math.min(y, this.maxLow()) - 0.5 && dTip > 1 && !tooLow ? {}
-        : this.steer(x, z, { x: ux, z: uz }, rests ? 0 : 1.4 * w * (o.k ?? 1), tooLow ? 'luff' : o.mode, o.fine ?? false, 0.4 * (o.k ?? 1));
+      const st = (fine: boolean) => this.steer(x, z, { x: ux, z: uz }, rests ? 0 : 1.4 * w * (o.k ?? 1), tooLow ? 'luff' : o.mode, fine, 0.4 * (o.k ?? 1));
+      let mv: Partial<CraneInput> = climbing && lowNow < Math.min(y, this.maxLow()) - 0.5 && dTip > 1 && !tooLow ? {} : st(o.fine ?? false);
+      // en fino, si no da la velocidad que pide (se satura), a velocidad normal: si no, no amortigua
+      if (o.fine && ['slew', 'luff', 'tele'].some((k) => Math.abs(mv[k as 'slew'] ?? 0) > 0.99)) mv = st(false);
       if (tooLow) mv.tele = 1;
       if (o.vmax !== undefined) for (const key of ['slew', 'luff', 'tele'] as const) if (mv[key] !== undefined) mv[key] = clamp(mv[key]!, o.vmax);
       const guide = clamp(yawErr() * 4);
-      yield { ...mv, hoist: this.hoistTo(y), fine: o.fine ?? false, guide, ...o.extra?.() };
+      // apoyada en algo lejos del sitio: no soltar más cable (quedaría flojo), subirla para que vuelva a colgar
+      let hoist = this.hoistTo(y);
+      if (this.attached && rests && dTip > 0.6 && hoist > 0) hoist = -0.5;
+      yield { ...mv, hoist, fine: mv.fine ?? o.fine ?? false, guide, ...o.extra?.() };
     }
   }
 

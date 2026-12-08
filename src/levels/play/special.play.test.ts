@@ -51,7 +51,6 @@ describe('fase 44: trabajos especiales por guion', () => {
 
   it('38 · montaje de la grúa torre: las ocho piezas en orden', () => {
     const { op, r } = playLevel(TOWER_BUILD, function* (o): Script {
-      o.verbose = true;
       yield* o.setup();
       const pieces = [...o.phys.loads].sort((p, q) => (p.seq ?? 0) - (q.seq ?? 0));
       for (const l of pieces) {

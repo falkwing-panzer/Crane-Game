@@ -4,6 +4,7 @@ import { clamp, type Operator, type Script } from './operator';
 import { playLevel, report } from './report';
 import { CLAMSHELL, DEMOLITION, PILING, SCRAPYARD } from '../toolLevels';
 import { pileSurface } from '../../physics/tools';
+import { wallDown } from '../../game/rules';
 
 // Fase 44: los niveles de accesorios (27–30) jugados enteros por un guion.
 
@@ -116,8 +117,12 @@ describe('fase 44: accesorios por guion', () => {
       yield* o.hookOn(o.load('BOLA'), 3);
       yield* o.lift(3);
       const face = w.x - w.bd / 2; // cara del muro hacia la grúa
-      const standing = () => o.phys.loads.filter((l) => l.kind === 'debris' && o.pos(l).y + l.half.y > 1.5);
+      const standing = () => o.phys.loads.filter((l) => l.kind === 'debris' && !wallDown(o.phys, l));
       const tries = new Map<unknown, number>();
+      const left = () => standing().map((l) => {
+        const f = o.phys.footprint(l), joined = o.phys.works.joints.some((k) => o.phys.loads[k.a] === l || o.phys.loads[k.b] === l);
+        return `${l.label} centro ${o.pos(l).y.toFixed(2)} arriba ${(o.pos(l).y + (o.pos(l).y - f.bottom)).toFixed(2)} inclinado ${(f.tilt * 57.3).toFixed(0)}° ${joined ? 'unido' : 'suelto'}`;
+      }).join('; ');
       for (let n = 0; n < 80 && standing().length; n++) {
         // el bloque más alto que queda en pie (los que ya se intentaron dos veces, al final)
         const b = standing().sort((p, q) => ((tries.get(p) ?? 0) >= 2 ? 1 : 0) - ((tries.get(q) ?? 0) >= 2 ? 1 : 0) || o.pos(q).y - o.pos(p).y)[0], bp = o.pos(b);
@@ -141,9 +146,11 @@ describe('fase 44: accesorios por guion', () => {
           const rel = (sw.v.x - vt.x) * ux + (sw.v.z - vt.z) * uz;
           const off = (tip.x - piv.x) * ux + (tip.z - piv.z) * uz - rest;
           const luff = Math.abs(off) > 3.5 ? Math.sign(off) : rel > 0 ? 1 : -1;
-          yield { luff, slew: o.aim(hx, hz, 'luff').slew, hoist: o.hoistTo(hy) };
+          // (si la bola se queda apoyada en los escombros, arriba: que vuelva a colgar)
+          const stuck = o.phys.isResting(o.attached!) && o.low() > hy + 0.05;
+          yield { luff, slew: o.aim(hx, hz, 'luff').slew, hoist: stuck ? -0.5 : o.hoistTo(hy) };
         }
-        o.note(`${b.label} a ${bp.y.toFixed(1)} m: bola hasta ${vmax.toFixed(2)} m/s, quedan ${standing().length}`);
+        o.note(`${b.label} a ${bp.y.toFixed(1)} m: bola hasta ${vmax.toFixed(2)} m/s, quedan ${standing().length}${standing().length <= 6 ? `: ${left()}` : ''}`);
       }
     }, "", 3600);
     expect(r.end ? r.end.fail : 'sin terminar', report(op, r)).toBeNull();

@@ -771,7 +771,8 @@ export class Physics {
   private afterStep(S: CraneState, pre: { v: V3; touch: boolean; side: boolean } | null) {
     const L = this.attached;
     if (L && pre && this.attached === L) {
-      if (!pre.touch && -pre.v.y > 0 && this.touching(L)) this.events.push({ kind: 'land', load: L, v: -pre.v.y });
+      // (la bola de demolición no cuenta aterrizajes ni golpes: está para golpear; fase 44)
+      if (!pre.touch && -pre.v.y > 0 && L.kind !== 'ball' && this.touching(L)) this.events.push({ kind: 'land', load: L, v: -pre.v.y });
       const vh = Math.hypot(pre.v.x, pre.v.z);
       if (!pre.side && L.kind !== 'ball' && this.sideContact(L)) this.events.push({ kind: 'strike', load: L, v: vh });
     }
