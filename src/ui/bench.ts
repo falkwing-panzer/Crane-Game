@@ -1,6 +1,6 @@
 import { num, nloc } from '../i18n';
 import type * as THREE from 'three';
-import type { App } from '../app';
+import type { App, Mounted } from '../app';
 import type { InputSource } from '../game/record';
 import { GpuTimer } from './gpuTimer';
 
@@ -11,7 +11,8 @@ import { GpuTimer } from './gpuTimer';
  * en la consola y en `window.__benchReport`. La calidad adaptativa está apagada (se mide la calidad elegida).
  */
 
-export interface BenchCase { name: string; search: string }
+/** `prep`: algo que hacer justo al empezar a medir (fase 44: el muro derribándose) */
+export interface BenchCase { name: string; search: string; prep?: (m: Mounted) => void }
 
 export const BENCH_CASES: BenchCase[] = [
   { name: 'Nivel 14 · tándem', search: '?nivel=14' },
@@ -28,6 +29,10 @@ export const BENCH_CASES: BenchCase[] = [
   { name: 'Nivel 14 · dos jugadores', search: '?nivel=14&coop=1' },
   // fase 33: el muro de la demolición (40 bloques con física, instanciados)
   { name: 'Nivel 27 · demolición', search: '?nivel=27' },
+  // fase 44: el muro cayéndose entero (40 bloques sueltos chocando entre sí y con el suelo) y la grúa torre por piezas
+  { name: 'Nivel 27 · derribo', search: '?nivel=27', prep: (m) => { const p = m.ses.act.phys; p.works.collapse(p.world, p.loads); } },
+  { name: 'Nivel 38 · montaje', search: '?nivel=38' },
+  { name: 'Nivel 39 · trepado', search: '?nivel=39' },
 ];
 
 export interface BenchRow {
@@ -86,7 +91,8 @@ export async function runBench(app: App, cases = BENCH_CASES, warm = 1.5, secs =
           gpu.poll();
           t += dt;
           if (phase === 'warm') {
-            if (t >= warm) { phase = 'run'; t = 0; cpu = 0; hud = 0; gpu.take(); }
+            // (lo que prepara el caso, al empezar a medir: el derribo se mide mientras cae)
+            if (t >= warm) { phase = 'run'; t = 0; cpu = 0; hud = 0; gpu.take(); c.prep?.(m); }
             return;
           }
           hud += m.view.hudMs;

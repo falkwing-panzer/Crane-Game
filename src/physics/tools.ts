@@ -312,6 +312,15 @@ export class Works {
     }
   }
 
+  /** Fase 44 (banco de pruebas): rompe todas las juntas del muro y empuja los bloques hacia +x, como un golpe */
+  collapse(world: RAPIER.World, loads: Load[]) {
+    this.cut(world, () => true);
+    loads.forEach((l, i) => {
+      if (l.kind !== 'debris') return;
+      l.body.setLinvel({ x: 2 + (i % 3) * 0.6, y: 0.4, z: ((i % 5) - 2) * 0.3 }, true);
+    });
+  }
+
   private cut(world: RAPIER.World, f: (k: { a: number; b: number }) => boolean) {
     const keep: Works['joints'] = [];
     let any = false;
