@@ -44,6 +44,8 @@ export interface GoOpts {
   fine?: boolean;
   /** Ganancia del giro y del radio (1 = normal) */
   k?: number;
+  /** Mando máximo de giro y radio (0–1: como mucho esa fracción de la velocidad) */
+  vmax?: number;
   maxS?: number;
   /** Mientras tanto, además */
   extra?: () => Press;
@@ -67,6 +69,10 @@ export class Operator {
   finished = false;
   /** Pasos dados (para repetir una acción cada tanto) */
   k = 0;
+  /** Lo último que se pulsó (para depurar) */
+  last: Press | null = null;
+  /** Cómo se cambia el radio si no se dice: con la pluma (luff) o con el telescopio */
+  mode: 'luff' | 'tele' | null = null;
 
   constructor(q: string) {
     this.ses = new Session(sessionDef(q), new THREE.Scene(), allModels);
@@ -81,6 +87,7 @@ export class Operator {
     const r = this.gen?.next();
     if (r?.done) this.finished = true;
     const p = !r || r.done ? null : r.value;
+    this.last = p;
     if (!p) return { crane: IDLE, drive: IDLE_DRIVE, cmds: [] };
     const { drive, cmds, ...crane } = p;
     return { crane: { ...IDLE, ...crane }, drive: { ...IDLE_DRIVE, ...drive }, cmds: cmds ?? [] };
@@ -94,7 +101,7 @@ export class Operator {
     for (let i = 0; i < maxS / FIXED_DT && !this.end; i++) {
       this.game.tick(FIXED_DT);
       if (!done) done = this.finished;
-      else if ((after += FIXED_DT) > 10) break;
+      else if ((after += FIXED_DT) > 20) break;
     }
     return { end: this.end, t: this.ses.run.t };
   }
@@ -158,7 +165,7 @@ export class Operator {
   }
 
   /** Mandos de giro y radio para llevar la punta sobre (x, z) */
-  aim(x: number, z: number, mode: 'luff' | 'tele' = this.u.T.crawler || this.u.T.tower ? 'luff' : 'tele', k = 1): Partial<CraneInput> {
+  aim(x: number, z: number, mode: 'luff' | 'tele' = this.mode ?? (this.u.T.crawler || this.u.T.tower ? 'luff' : 'tele'), k = 1): Partial<CraneInput> {
     const piv = this.pivot(), tip = this.tip();
     const aT = Math.atan2(-(tip.z - piv.z), tip.x - piv.x), aG = Math.atan2(-(z - piv.z), x - piv.x);
     const rT = Math.hypot(tip.x - piv.x, tip.z - piv.z), rG = Math.hypot(x - piv.x, z - piv.z);
@@ -166,10 +173,37 @@ export class Operator {
     // con el telescopio en su tope, el radio se cambia con la pluma
     const { T, S } = this.u;
     if (mode === 'tele' && !T.tower && ((dR < 0 && S.Lb <= T.boom.min + 0.05) || (dR > 0 && S.Lb >= teleLimit(T, S) - 0.05))) mode = 'luff';
+    // y con la pluma ya baja (o muy alta), con el telescopio
+    else if (mode === 'luff' && !T.crawler && !T.tower && ((dR > 0 && S.ang < 0.52 && S.Lb < teleLimit(T, S) - 0.05) || (dR < 0 && S.ang > 1.3 && S.Lb > T.boom.min + 0.05))) mode = 'tele';
     const out: Partial<CraneInput> = { slew: Math.abs(dA) > 0.02 ? clamp(dA * 0.6 * k) : 0 };
     if (this.u.T.tower) out.tele = Math.abs(dR) > 0.02 ? clamp(dR * 0.8 * k) : 0; // el carro
     else if (mode === 'luff') out.luff = Math.abs(dR) > 0.02 ? clamp(-dR * 0.5 * k) : 0;
     else out.tele = Math.abs(dR) > 0.02 ? clamp(dR * 0.8 * k) : 0;
+    return out;
+  }
+
+  /**
+   * Mandos de giro y radio para llevar la punta a (x, z) con una velocidad pedida: kp·error + c·(carga − punta − off).
+   * El segundo término amortigua el péndulo (la punta sigue a la carga): con c = 1,4·ω queda casi crítico.
+   */
+  steer(x: number, z: number, u: { x: number; z: number }, c: number, mode?: 'luff' | 'tele', fine = false, kp = 0.4): Partial<CraneInput> {
+    const { T, S } = this.u, piv = this.pivot(), tip = this.tip();
+    const a = Math.atan2(-(tip.z - piv.z), tip.x - piv.x), r = Math.max(1, Math.hypot(tip.x - piv.x, tip.z - piv.z));
+    const tx = -Math.sin(a), tz = -Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a);
+    const aG = Math.atan2(-(z - piv.z), x - piv.x), rG = Math.hypot(x - piv.x, z - piv.z);
+    const eT = wrap(aG - a) * rG, eR = rG - r;
+    const vT = kp * eT + c * (u.x * tx + u.z * tz), vR = kp * eR + c * (u.x * rx + u.z * rz);
+    const k = fine ? 0.3 : 1;
+    const out: Partial<CraneInput> = { slew: clamp(vT / (T.spd.slew * k * r)) };
+    // radio: carro (torre), telescopio o pluma (con los topes, como `aim`)
+    let m = mode ?? this.mode ?? (T.crawler || T.tower ? 'luff' : 'tele');
+    if (!T.tower) {
+      if (m === 'tele' && ((eR < 0 && S.Lb <= T.boom.min + 0.05) || (eR > 0 && S.Lb >= teleLimit(T, S) - 0.05))) m = 'luff';
+      else if (m === 'luff' && !T.crawler && ((eR > 0 && S.ang < 0.52 && S.Lb < teleLimit(T, S) - 0.05) || (eR < 0 && S.ang > 1.3 && S.Lb > T.boom.min + 0.05))) m = 'tele';
+    }
+    if (T.tower) out.tele = clamp(vR / (T.spd.tele * k));
+    else if (m === 'tele') out.tele = clamp(vR / (T.spd.tele * k * Math.max(0.2, Math.cos(S.ang))));
+    else out.luff = clamp(-vR / (T.spd.luff * k * S.Lb * Math.max(0.15, Math.sin(S.ang))));
     return out;
   }
 
@@ -236,22 +270,61 @@ export class Operator {
       const speed = Math.hypot(sw.v.x, sw.v.z);
       const atY = Math.abs(this.low() - Math.min(y, this.maxLow())) < tolY;
       const yawOk = Math.abs(yawErr()) < 0.03;
-      if (dTip < tol && atY && yawOk && (!(o.calm ?? true) || (dLoad < tol * 1.5 && speed < 0.12))) return;
-      if (this.t - t0 > (o.maxS ?? 180)) {
-        this.note(`go(${x.toFixed(1)}, ${z.toFixed(1)}, ${y.toFixed(1)}) sin llegar: punta a ${dTip.toFixed(2)}, carga a ${dLoad.toFixed(2)} v ${speed.toFixed(2)} bajo ${this.low().toFixed(2)} corte ${this.u.cut} Lb ${this.u.S.Lb.toFixed(2)} ang ${(this.u.S.ang * 57.3).toFixed(1)} giro ${(this.u.S.slew * 57.3).toFixed(1)} mandos ${JSON.stringify(this.aim(x, z, o.mode, o.k))}`);
+      // amplitud del balanceo: lo apartada que está más lo que le da la velocidad (péndulo del largo que cuelga)
+      const w = Math.sqrt(9.81 / Math.max(0.5, tip.y - sw.p.y));
+      const amp = Math.hypot(rx - off.x, rz - off.z, speed / w);
+      if (dTip < tol && atY && yawOk && (!(o.calm ?? true) || (dLoad < tol * 1.5 && amp < Math.max(0.15, tol)))) return;
+      if (this.t - t0 > (o.maxS ?? 150)) {
+        this.note(`go(${x.toFixed(1)}, ${z.toFixed(1)}, ${y.toFixed(1)}) sin llegar: punta a ${dTip.toFixed(2)}, carga a ${dLoad.toFixed(2)} v ${speed.toFixed(2)} bajo ${this.low().toFixed(2)} corte ${this.u.cut} Lb ${this.u.S.Lb.toFixed(2)} ang ${(this.u.S.ang * 57.3).toFixed(1)} giro ${(this.u.S.slew * 57.3).toFixed(1)} phi ${this.u.S.phi.toFixed(4)} vang ${this.u.S.v.ang.toFixed(4)} cable ${this.u.S.cable.toFixed(1)} pulsado ${JSON.stringify(this.last)}`);
         return;
       }
-      // amortiguar: cerca del destino, la punta sigue un poco a la carga (hacia donde se aparta y hacia donde va)
-      const near = dTip < 2.5;
-      const ax = near ? x + (rx - off.x) * 0.6 + sw.v.x * 0.4 : x;
-      const az = near ? z + (rz - off.z) * 0.6 + sw.v.z * 0.4 : z;
       // primero subir lo que haga falta, después mover (no arrastrar la carga por el suelo)
       const lowNow = this.low();
       const climbing = y > lowNow + 0.3;
-      const mv = climbing && lowNow < y - 0.5 && dTip > 1 ? {} : this.aim(ax, az, o.mode, o.k);
+      // (apoyado en algo no se balancea: seguirlo solo dejaría la punta quieta)
+      const a = this.attached, rests = a ? this.phys.isResting(a) : this.phys.hookSupported();
+      const ux = clamp(rx - off.x, 1.5), uz = clamp(rz - off.z, 1.5);
+      const mv = climbing && lowNow < y - 0.5 && dTip > 1 ? {} : this.steer(x, z, { x: ux, z: uz }, rests ? 0 : 1.4 * w * (o.k ?? 1), o.mode, o.fine ?? false, 0.4 * (o.k ?? 1));
+      if (o.vmax !== undefined) for (const key of ['slew', 'luff', 'tele'] as const) if (mv[key] !== undefined) mv[key] = clamp(mv[key]!, o.vmax);
       const guide = clamp(yawErr() * 4);
       yield { ...mv, hoist: this.hoistTo(y), fine: o.fine ?? false, guide, ...o.extra?.() };
     }
+  }
+
+  /** Pluma a un largo y un ángulo (rad) */
+  *boomTo(Lb: number, ang: number, maxS = 90): Script {
+    const D = Math.PI / 180;
+    yield* this.until(() => Math.abs(this.u.S.Lb - Lb) < 0.1 && Math.abs(this.u.S.ang - ang) < 0.3 * D,
+      () => ({ tele: clamp((Lb - this.u.S.Lb) * 0.8), luff: clamp((ang - this.u.S.ang) * 8) }), maxS, `pluma a ${Lb} m y ${(ang / D).toFixed(0)}°`);
+  }
+
+  /**
+   * Conduce por los puntos (x, z) y para en el último (con los estabilizadores recogidos; si estaban fuera, los
+   * recoge antes). Termina con el rumbo h si se da (gira en el sitio solo las orugas).
+   */
+  *driveTo(pts: [number, number][], o: { reverse?: boolean; v?: number; tol?: number } = {}): Script {
+    const { T } = this.u;
+    if (!T.crawler && this.u.S.outT) {
+      yield* this.until(() => this.u.S.outT === 0, () => (this.k % 30 === 0 ? { cmds: ['outriggers'] } : {}), 10, 'recoger estabilizadores');
+      yield* this.until(() => this.u.S.out <= 0, () => ({}), 30);
+    }
+    const t0 = this.t;
+    for (let i = 0; i < pts.length; i++) {
+      const [x, z] = pts[i], last = i === pts.length - 1;
+      while (true) {
+        const S = this.u.S, dx = x - S.x, dz = z - S.z, d = Math.hypot(dx, dz);
+        if (d < (last ? o.tol ?? 0.4 : 2.5)) break;
+        if (this.t - t0 > 400) { this.note(`conducir: sin llegar a (${x}, ${z}); en (${S.x.toFixed(1)}, ${S.z.toFixed(1)})`); return; }
+        // rumbo hacia el punto (marcha atrás: la trasera hacia él)
+        const want = Math.atan2(-dz, dx) + (o.reverse ? Math.PI : 0);
+        const err = wrap(want - S.h);
+        const v = (o.reverse ? -1 : 1) * Math.min(o.v ?? 3, last ? Math.max(0.3, 0.5 * d) : o.v ?? 3) * Math.max(0.2, Math.cos(err));
+        const steer = clamp((o.reverse ? -1 : 1) * err * 3);
+        yield { drive: { throttle: clamp((v - S.vd) * 1.5), steer, fine: false } };
+      }
+    }
+    yield* this.until(() => Math.abs(this.u.S.vd) < 0.02, () => ({ drive: { throttle: clamp(-this.u.S.vd * 2), steer: 0, fine: false } }), 30, 'frenar');
+    yield* this.wait(0.5);
   }
 
   /** Espera a que lo que cuelga se calme bajo la punta */

@@ -1,22 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Operator, levelN, type Script } from './operator';
+import type { Script } from './operator';
+import { playLevel, report } from './report';
 import { BARGE, FLEX_PIPE, OFFSET_COG, SLOSH_TANK, WRONG_NOTE } from '../hardLevels';
-import type { Level } from '../levels';
 
 // Fase 44: los niveles de cargas difíciles (31–35) jugados enteros por un guion.
-
-export function report(op: Operator, r: { end: unknown; t: number }) {
-  return `t=${r.t.toFixed(0)} fin=${JSON.stringify(r.end)} | ${op.log.slice(-8).join(' | ')} | ${op.says.slice(-8).join(' | ')}`;
-}
-
-export function playLevel(L: Level, script: (o: Operator) => Script, q = '', maxS = 1800) {
-  const op = new Operator(`?nivel=${levelN(L)}${q}`);
-  const r = op.play(script, maxS);
-  const run = op.ses.run;
-  console.log(`${levelN(L)} ${L.name}: ${r.t.toFixed(0)} s (par ${L.par}) estrellas ${r.end?.stars} dice [${[...new Set(op.says)].slice(-12).join(" / ")}] fallo ${JSON.stringify(r.end?.fail)} golpes ${run.bumps} duros ${run.hard} | ${op.log.join(' | ')}`);
-  return { op, r };
-}
 
 describe('fase 44: cargas difíciles por guion', () => {
   beforeAll(async () => { await RAPIER.init(); });
@@ -48,7 +36,7 @@ describe('fase 44: cargas difíciles por guion', () => {
     const { op, r } = playLevel(SLOSH_TANK, function* (o): Script {
       yield* o.setup();
       const z = SLOSH_TANK.zones[0];
-      yield* o.carry(o.load('AGUA'), z.x, z.z, z.y, z.y + 2, { fine: true });
+      yield* o.carry(o.load('AGUA'), z.x, z.z, z.y, z.y + 2, { vmax: 0.5 });
     });
     expect(r.end ? r.end.fail : 'sin terminar', report(op, r)).toBeNull();
   }, 300_000);
