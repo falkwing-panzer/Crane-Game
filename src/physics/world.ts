@@ -1113,7 +1113,8 @@ export class Physics {
       const load = this.attached;
       // tándem: una grúa puede soltar mientras otra sostiene la carga (la de cola, con la columna ya de pie)
       const held = this.crew.some((c) => c !== this && c.attached === load);
-      if (!held && !this.isResting(load)) return tw.restFirst;
+      // (fase 44: una pieza atornillada ya es fija: no "apoya" en nada para Rapier, pero se puede soltar)
+      if (!held && load.body.isDynamic() && !this.isResting(load)) return tw.restFirst;
       this.release();
       return tw.released(dtext(load.label), held);
     }

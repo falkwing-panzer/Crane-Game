@@ -69,6 +69,8 @@ export class Operator {
   finished = false;
   /** Pasos dados (para repetir una acción cada tanto) */
   k = 0;
+  /** Apuntar también los avisos del juego en el registro */
+  verbose = false;
   /** Lo último que se pulsó (para depurar) */
   last: Press | null = null;
   /** Cómo se cambia el radio si no se dice: con la pluma (luff) o con el telescopio */
@@ -78,7 +80,10 @@ export class Operator {
     this.ses = new Session(sessionDef(q), new THREE.Scene(), allModels);
     this.game = new GameStep(this.ses, { state: () => IDLE, drive: () => IDLE_DRIVE });
     this.ses.bus.on('end', (e) => { this.end = e as End; });
-    this.ses.bus.on('say', (e) => { this.says.push(e.text); });
+    this.ses.bus.on('say', (e) => { this.says.push(e.text); if (this.verbose) {
+      const a = this.phys.attached, p = a ? this.pos(a) : null, tip = this.tip();
+      this.note(`«${e.text}»${p ? ` carga en (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)})` : ''} punta (${tip.x.toFixed(1)}, ${tip.y.toFixed(1)}, ${tip.z.toFixed(1)}) cable ${this.u.S.cable.toFixed(1)}`);
+    } });
     this.game.source = { next: () => this.next() };
   }
 
@@ -268,7 +273,10 @@ export class Operator {
       x = lx - off.x; z = lz - off.z;
       const dTip = Math.hypot(tip.x - x, tip.z - z), dLoad = Math.hypot(sw.p.x - lx, sw.p.z - lz);
       const speed = Math.hypot(sw.v.x, sw.v.z);
-      const atY = Math.abs(this.low() - Math.min(y, this.maxLow())) < tolY;
+      // si la punta no da para esa altura, se saca telescopio (y el radio se sostiene con la pluma)
+      const { T: TT, S: SS } = this.u;
+      const tooLow = y > this.maxLow() + 0.05 && !TT.crawler && !TT.tower && SS.Lb < teleLimit(TT, SS) - 0.05;
+      const atY = !tooLow && Math.abs(this.low() - Math.min(y, this.maxLow())) < tolY;
       const yawOk = Math.abs(yawErr()) < 0.03;
       // amplitud del balanceo: lo apartada que está más lo que le da la velocidad (péndulo del largo que cuelga)
       const w = Math.sqrt(9.81 / Math.max(0.5, tip.y - sw.p.y));
@@ -280,11 +288,13 @@ export class Operator {
       }
       // primero subir lo que haga falta, después mover (no arrastrar la carga por el suelo)
       const lowNow = this.low();
-      const climbing = y > lowNow + 0.3;
+      const climbing = Math.min(y, this.maxLow()) > lowNow + 0.3;
       // (apoyado en algo no se balancea: seguirlo solo dejaría la punta quieta)
       const a = this.attached, rests = a ? this.phys.isResting(a) : this.phys.hookSupported();
       const ux = clamp(rx - off.x, 1.5), uz = clamp(rz - off.z, 1.5);
-      const mv = climbing && lowNow < y - 0.5 && dTip > 1 ? {} : this.steer(x, z, { x: ux, z: uz }, rests ? 0 : 1.4 * w * (o.k ?? 1), o.mode, o.fine ?? false, 0.4 * (o.k ?? 1));
+      const mv: Partial<CraneInput> = climbing && lowNow < Math.min(y, this.maxLow()) - 0.5 && dTip > 1 && !tooLow ? {}
+        : this.steer(x, z, { x: ux, z: uz }, rests ? 0 : 1.4 * w * (o.k ?? 1), tooLow ? 'luff' : o.mode, o.fine ?? false, 0.4 * (o.k ?? 1));
+      if (tooLow) mv.tele = 1;
       if (o.vmax !== undefined) for (const key of ['slew', 'luff', 'tele'] as const) if (mv[key] !== undefined) mv[key] = clamp(mv[key]!, o.vmax);
       const guide = clamp(yawErr() * 4);
       yield { ...mv, hoist: this.hoistTo(y), fine: o.fine ?? false, guide, ...o.extra?.() };
@@ -361,8 +371,10 @@ export class Operator {
     const a = this.attached;
     if (!a) return;
     // dónde cuelga la carga respecto de la punta (descentrada: no queda debajo; `go` lo va corrigiendo)
-    const tip = this.tip(), c = this.pos(a);
-    const off = { x: c.x - tip.x, z: c.z - tip.z };
+    // (solo si cuelga quieta y cerca de la punta: si no, empieza en 0 y `go` lo corrige)
+    const tip = this.tip(), c = this.pos(a), v = a.body.linvel();
+    const calm = Math.hypot(v.x, v.z) < 0.1 && Math.hypot(c.x - tip.x, c.z - tip.z) < 3;
+    const off = calm ? { x: c.x - tip.x, z: c.z - tip.z } : { x: 0, z: 0 };
     yield* this.go(x, z, Math.max(travel, y + 1), { ...o, off, tol: 0.6, calm: false });
     yield* this.go(x, z, Math.max(travel, y + 1), { ...o, off, tol: o.tol ?? 0.2 });
     yield* this.go(x, z, y + 0.4, { ...o, off, tol: o.tol ?? 0.15, fine: true, maxS: 90 });
