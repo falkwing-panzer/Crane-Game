@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { BLEND_T, CameraRig, MIN_Y, SHADOW_STEPS, shadowStep } from './camera';
+import { BLEND_T, CAB_PITCH, CameraRig, cabLook, LOOK_UP, LOOK_YAW, MIN_Y, SHADOW_STEPS, shadowStep } from './camera';
 import type { SceneCtx } from './scene';
 import type { CraneState } from '../crane/kinematics';
 import type { Pose } from '../crane/pose';
@@ -101,5 +101,45 @@ describe('cámara (fase 16)', () => {
     const moved = c.sun.target.position.clone().sub(a);
     expect(moved.sub(f.multiplyScalar(moved.dot(f))).length()).toBeLessThan(1e-9);
     expect(c.sun.target.position.distanceTo(new THREE.Vector3(0, 0, 0))).toBeLessThan(texel * 2);
+  });
+});
+
+describe('vista de cabina: mirar alrededor', () => {
+  it('cabLook: de frente un poco hacia abajo; girar a la izquierda mira hacia −z', () => {
+    const f = cabLook(1, 0, 0, 0);
+    expect(f.x).toBeGreaterThan(0.99);
+    expect(f.y).toBeCloseTo(Math.sin(CAB_PITCH));
+    const l = cabLook(1, 0, Math.PI / 2, 0);
+    expect(l.z).toBeLessThan(-0.99);
+    const up = cabLook(1, 0, 0, 1);
+    expect(up.y).toBeGreaterThan(0.6);
+  });
+
+  it('arrastrar gira la mirada con límites y cambiar de modo la vuelve de frente; el interior solo se ve en la cabina', () => {
+    const c = ctx();
+    const outside = new THREE.Object3D(), inside = new THREE.Object3D();
+    inside.userData.inside = true;
+    inside.visible = false;
+    const rig = new CameraRig(c, [outside, inside], eye);
+    const S = { h: 0 } as CraneState;
+    while (rig.mode !== 'cabina') rig.cycle(S, pose);
+    expect(outside.visible).toBe(false);
+    expect(inside.visible).toBe(true);
+    rig.update(1, S, pose);
+    const d0 = c.camera.getWorldDirection(new THREE.Vector3());
+    rig.look2(-400, 0); // ratón a la izquierda: se arrastra el paisaje, mira a la derecha (+z)
+    expect(rig.lookYaw).toBeLessThan(0);
+    rig.update(1, S, pose);
+    rig.update(1, S, pose);
+    const d1 = c.camera.getWorldDirection(new THREE.Vector3());
+    expect(d1.z).toBeGreaterThan(d0.z + 0.3);
+    rig.look2(1e6, 1e6);
+    expect(rig.lookYaw).toBeCloseTo(LOOK_YAW);
+    expect(rig.lookPitch).toBeCloseTo(LOOK_UP);
+    rig.cycle(S, pose);
+    expect(outside.visible).toBe(true);
+    expect(inside.visible).toBe(false);
+    while (rig.mode !== 'cabina') rig.cycle(S, pose);
+    expect(rig.lookYaw).toBe(0);
   });
 });

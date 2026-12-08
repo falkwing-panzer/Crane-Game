@@ -745,6 +745,7 @@ export class Presenter {
     this.fx?.dispose();
     this.daylight?.dispose();
     this.cabScreen.dispose();
+    this.cam.dispose();
     this.aids.dispose();
     this.pip.dispose();
     this.photo.dispose();

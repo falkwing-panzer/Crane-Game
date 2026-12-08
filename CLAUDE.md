@@ -318,6 +318,13 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   galería de obras de la comunidad (`?galeria=1`, `src/share/gallery.ts`) y `docs/DISTRIBUCION.md` (itch.io paso a
   paso, descripción, Tauri y lo que cuesta Steam, y las preguntas de las fases 36, 40 y 41). **Tauri no se instaló**
   (Rust y herramientas en la laptop, y la firma: decisión de Jesús). Pruebas en `share/gallery.test.ts`.
+- **Cabina** (pedido de Jesús, fuera de las fases): interior detallado en las 11 grúas (`driverInterior`/
+  `operatorInterior` en `models/details.ts`, `models/inside.ts`: mallas con `userData.inside`, visibles solo en la
+  vista de cabina; `cabVisible`) y mirar alrededor arrastrando el ratón en esa vista (`CameraRig.look2`, `cabLook`,
+  límites `LOOK_*`, mirada de frente `CAB_PITCH` = −0,1 rad; doble clic, de frente). Horizontal: se arrastra el paisaje
+  (a la derecha mira a la izquierda); vertical invertido (hacia arriba mira arriba), como pidió Jesús. El ojo del
+  conductor va a ~0,9 m del parabrisas; el bastidor y el parachoques ya no entran en la cabina. El mando no mira
+  alrededor; el jugador 2 del cooperativo no tiene interior. Pruebas en `models/cabInterior.test.ts` y `camera.test.ts`.
 
 ### Mapa del código
 - `src/crane/cranes.ts`: `CRANES` (las 11 grúas; el literal se copió tal cual de la referencia y una prueba lo compara),
@@ -1477,8 +1484,8 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   demás casos, iguales.
 
 ### Pendientes
-- **Bloque C hecho** (salvo lo que necesita a Jesús), todo en la rama `fase-33` (sobre `fase-32`, que es el PR #38,
-  abierto; **nada del bloque C subido**): 33, 34 (con los ramales), 35, 37, 38 y 39. Faltan sus decisiones o datos:
+- **Bloque C hecho** (salvo lo que necesita a Jesús) y en main (PR #38 = fase 32, PR #39 = bloque C):
+  33, 34 (con los ramales), 35, 37, 38 y 39. Faltan sus decisiones o datos:
   36 (medidas y tablas de cargas de las máquinas nuevas), 40 (gafas VR y medir fps), 41 (servidor de señalización y
   cuenta), Tauri/Steam (instalar Rust, firma, cuenta de Steamworks) y crear la cuenta y la página de itch.io (guía en
   `docs/DISTRIBUCION.md`). Revisar con él: guion de la historia, medidas de la grúa torre y valores del juego de las
@@ -1488,8 +1495,6 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   bloque E (46–50: contenido con lo que ya existe) y bloque F (51–55 grúas nuevas: **piden datos a Jesús antes de
   modelar**; 56–59 con lo que ya hay). Jesús dejó **el mando para después** (pidió ideas de contenido primero); falta
   que elija por qué fase empezar (se le propuso la 42 o la 46). Preguntar antes de empezar.
-- **Sin decidir con Jesús**: subir la rama `fase-33` y abrir su PR (el bloque C entero; va sobre `fase-32` = PR #38).
-  Seguir la forma de trabajar de "Acción de GitHub y merges" (merge solo con su permiso).
 - Si el uso de Claude se acerca al límite en una tanda larga, Jesús pidió parar y programar seguir de madrugada (~4:00).
 - Rapier: si una versión nueva da las fuerzas de las juntas, cambiar la tensión medida por la real (comparando antes).
 - Posible mejora de carga: el `.wasm` empieza a bajar cuando ya llegó `app.js` (no se puede precargar desde

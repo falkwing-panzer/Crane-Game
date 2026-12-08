@@ -213,7 +213,8 @@ export function layout(T: WheeledSpec): Layout {
 
   const eye = noCab
     ? { x: opCab.x1 - 0.45, y: opCab.y1 - 0.55, z: (opCab.z0 + opCab.z1) / 2 }
-    : { x: L1 - 0.5, y: cabTop - 0.4, z: fullCab ? -hf + 0.7 : (cab.z0 + cab.z1) / 2 };
+    // conductor: a ~0,9 m del parabrisas (sentado detrás del volante; antes 0,5 m, pegado al cristal)
+    : { x: Math.max(cabX0 + 0.55, L1 - 0.9), y: cabTop - 0.4, z: fullCab ? -hf + 0.7 : (cab.z0 + cab.z1) / 2 };
 
   return {
     hf, fullCab, noCab, tireHalf: tw2, tireZ: hf - 0.07 - tw2, frameHalf: Math.min(0.8, hf - 0.07 - 2 * tw2 - 0.08), cab, restX, restH, freeGaps, engGap, outBox, deck, eye,
