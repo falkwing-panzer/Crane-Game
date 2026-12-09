@@ -366,8 +366,22 @@ const outside = (p: { x: number; z: number }, b: { x0: number; x1: number; z0: n
  * parte de arriba por encima de 1,5 m), las toneladas en el camión y los pilotes hincados (fijos, a su profundidad, en
  * su sitio y verticales).
  */
+/**
+ * Fase 44: un bloque del muro cuenta como derribado si lo más alto de él queda por debajo de 1,5 m; uno ya suelto
+ * (sin juntas), si su centro queda por debajo de 1,5 m: un bloque caído de canto (1,6 m) o recostado contra la fila de
+ * abajo es escombro, pero uno tumbado encima de la fila de abajo (centro a 1,6 m) sigue en lo alto. Antes contaba el
+ * centro + medio alto sin girar, y los bloques caídos de canto o recostados no bajaban nunca de 1,5 m.
+ */
+export function wallDown(phys: Physics, l: import('../physics/world').Load) {
+  const c = l.body.translation().y, top = 2 * c - phys.footprint(l).bottom;
+  const loose = !phys.works.joints.some((k) => phys.loads[k.a] === l || phys.loads[k.b] === l);
+  return (loose ? c : top) <= WALL_DOWN;
+}
+/** Altura por debajo de la cual un bloque del muro cuenta como derribado (m) */
+export const WALL_DOWN = 1.5;
+
 export function toolGoals(L: import('../levels/levels').Level, phys: Physics) {
-  if (L.wall && phys.loads.some((l) => l.kind === 'debris' && l.body.translation().y + l.half.y > 1.5)) return false;
+  if (L.wall && phys.loads.some((l) => l.kind === 'debris' && !wallDown(phys, l))) return false;
   if (L.digTarget && phys.works.dumped < L.digTarget - 1e-6) return false;
   // fase 35: los tramos del trepado metidos
   if (L.climb && (phys.works.climb?.done ?? 0) < L.climb.n) return false;

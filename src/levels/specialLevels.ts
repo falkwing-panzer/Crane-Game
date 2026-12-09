@@ -10,7 +10,7 @@ const TC = '#e3b23c';
 
 /** 36. Camión volcado: enderezarlo tirando del canto de arriba y bajarlo despacio sobre las ruedas */
 export const OVERTURNED: Level = {
-  name: 'Camión volcado', type: 'Rescate', par: 300, time: 480, wind: [2, 1, 90], ground: '#4a4842',
+  name: 'Camión volcado', type: 'Rescate', par: 180, time: 480, wind: [2, 1, 90], ground: '#4a4842',
   cranes: ['large', 'at300'], rec: 'large',
   why: { small: 'Capacidad insuficiente', medium: 'Capacidad insuficiente', rt: 'No llega por la carretera', xl: NO_FIT, at450: NO_FIT, at650: NO_FIT, crawler: 'No llega a tiempo', lr: NO_FIT, sk: 'Capacidad insuficiente' },
   start: { x: 26, z: 30, h: 0 },
@@ -49,7 +49,7 @@ const tramo = (k: number) => 2 + 5 * k; // base del tramo k (0, 1, 2): encima de
 
 /** 38. Montaje de una grúa torre fija por piezas, cada una en su sitio y en orden */
 export const TOWER_BUILD: Level = {
-  name: 'Montaje de grúa torre', type: 'Montaje', par: 1200, wind: [2, 1, 270], ground: '#4b4a44',
+  name: 'Montaje de grúa torre', type: 'Montaje', par: 1500, wind: [2, 1, 270], ground: '#4b4a44',
   cranes: ['at300', 'at450'], rec: 'at300',
   why: { small: 'No llega a la altura', medium: 'No llega a la altura', large: 'No llega con la pluma de la torre', rt: 'No llega a la altura', xl: NO_FIT, at650: NO_FIT, crawler: NO_FIT, lr: NO_FIT, sk: 'No llega a la altura' },
   start: { x: 28, z: 28, h: 0 },
@@ -80,7 +80,7 @@ export const TOWER_BUILD: Level = {
 
 /** 39. Trepado: subir la grúa torre dos tramos con su jaula */
 export const TOWER_CLIMB: Level = {
-  name: 'Trepado de la grúa torre', type: 'Montaje', par: 900, wind: [2, 1, 270], ground: '#4b4a44',
+  name: 'Trepado de la grúa torre', type: 'Montaje', par: 480, wind: [2, 1, 270], ground: '#4b4a44',
   cranes: ['at300', 'at450'], rec: 'at300',
   why: { small: 'No llega a la altura', medium: 'No llega a la altura', large: 'No llega a la altura del carril', rt: 'No llega a la altura', xl: NO_FIT, at650: NO_FIT, crawler: NO_FIT, lr: NO_FIT, sk: 'No llega a la altura' },
   start: { x: 28, z: 28, h: 0 },

@@ -325,6 +325,11 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   (a la derecha mira a la izquierda); vertical invertido (hacia arriba mira arriba), como pidió Jesús. El ojo del
   conductor va a ~0,9 m del parabrisas; el bastidor y el parachoques ya no entran en la cabina. El mando no mira
   alrededor; el jugador 2 del cooperativo no tiene interior. Pruebas en `models/cabInterior.test.ts` y `camera.test.ts`.
+- **Fase 44** (partidas completas por guion; primera de la 3.0): un operador de guion (`levels/play/operator.ts`)
+  juega enteros los niveles 27–40 en la simulación de verdad (reglas, cortes del LMI, física), solo con mandos de
+  jugador: los 14 se ganan (`levels/play/*.play.test.ts`, ~50 s en total). Arreglos que salieron: una pieza
+  atornillada (38) no se podía soltar; en el 27 los bloques caídos de canto o recostados no contaban como derribados
+  y la bola contaba aterrizajes duros. Casos nuevos en el banco: 27 derribo, 38 y 39.
 
 ### Mapa del código
 - `src/crane/cranes.ts`: `CRANES` (las 11 grúas; el literal se copió tal cual de la referencia y una prueba lo compara),
@@ -598,6 +603,12 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   `gruas-historia`; `chapterOpen`), `career/storyUi.ts` (`storyJob` en `jobSources` con `?capitulo=k`, `Job.kind`
   'historia' y `Job.chapter`; `storyMenu` en el menú detrás de la escuela; `dialogue`), `Presenter.storyEnd`, textos y
   guion en `t.story` (los dos idiomas). En la historia no hacen falta licencias (`LevelUi.lic`).
+- Fase 44: `levels/play/operator.ts` (solo pruebas: `Operator`, guiones como generadores de `Press`; `go` lleva la
+  punta con velocidad pedida y amortigua el péndulo (`steer`: kp·error + 1,4·ω·(carga − punta), sin amortiguar si lo
+  que cuelga está apoyado), `hookOn`, `lift`, `place` (carga descentrada: estima el desplazamiento con la carga
+  quieta), `carry`, `setup`, `boomTo`, `driveTo`, `yawAt` para las cuerdas guía), `levels/play/report.ts`
+  (`playLevel`: tiempo, estrellas y registro en la salida). `wallDown`/`WALL_DOWN` en `game/rules.ts`,
+  `Works.collapse` (banco), `BenchCase.prep`.
 - `src/ui/input.ts`, `hud.ts`: teclas, HUD y cartel de vuelco. En desarrollo, `window.__gruas` (S, C, phys, ctx, dyn, pose,
   cut…, de la grúa que se maneja; `units`, todas) y `__gruas.advance(s)`, que avanza la simulación sin `requestAnimationFrame` (el panel oculto del navegador no
   dibuja cuadros; así se puede probar desde la consola).
@@ -1328,6 +1339,19 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   cuenta nada: récords, carrera, estadísticas. Determinista en el mismo navegador; entre máquinas no está garantizado
   (se avisa en el cartel).
 
+- **Partidas por guion (fase 44)**: el operador juega como un jugador que sabe hacerlo (conoce el punto bueno de la
+  carga descentrada, acerca la grúa antes de trabajar en el 29 y el 30, monta la pluma larga para la contrapluma
+  del 38), no como uno que descubre el nivel. Sus tiempos son una cota baja para el par. Si se cambia un nivel o el
+  control de las grúas, sus pruebas avisan.
+- **Muro del 27 (fase 44, a revisar con Jesús)**: un bloque todavía unido cuenta como derribado si lo más alto de él
+  queda bajo 1,5 m; uno suelto, si su centro queda bajo 1,5 m. Antes contaba centro + medio alto sin girar, y un
+  bloque caído de canto (mide 1,6 m) o recostado contra la fila de abajo no bajaba nunca: el guion tardaba 50 min en
+  dejar los últimos. Uno tumbado encima de la fila de abajo (centro a ~1,6 m) sigue contando como en pie.
+- **Bola de demolición (fase 44)**: tampoco cuenta aterrizajes (ya no contaba golpes): golpear el suelo o los
+  escombros es su trabajo.
+- **Soltar una pieza atornillada (fase 44)**: atornillada es un cuerpo fijo, que para Rapier no toca nada, así que
+  `isResting` daba falso y no se podía soltar el gancho. Ahora se suelta si la carga no es dinámica.
+
 ### Plan y riesgos conocidos
 - **Relación de masas gancho/carga**: resuelto con las iteraciones del solver (ver Decisiones). Volver a medir con las
   grúas grandes (fases 4–6): cabeza cinemática, izado a velocidad plena, estiramiento máximo del cable.
@@ -1483,6 +1507,11 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   61 draw calls, física 0,46 ms por paso. Mide el muro de pie (el banco gira la superestructura), no el derrumbe. Los
   demás casos, iguales.
 
+- Fase 44 (`?bench=1` con la versión compilada, Chromium sin ventana sobre la Intel, 1920×1080, calidad alta): los
+  14 casos a 60 fps y peor cuadro 16,8 ms; los de antes, iguales. Nuevos: nivel 27 derribo (el muro entero suelto
+  cayendo desde que empieza la medida) 61 draw calls, física 0,37 ms por paso, GPU 7,2 ms; nivel 38 102 draw
+  calls, 0,36 ms; nivel 39 107 draw calls, 0,33 ms. Bundle `app.js` 1.054 kB (282 kB comprimido).
+
 ### Pendientes
 - **Bloque C hecho** (salvo lo que necesita a Jesús) y en main (PR #38 = fase 32, PR #39 = bloque C):
   33, 34 (con los ramales), 35, 37, 38 y 39. Faltan sus decisiones o datos:
@@ -1490,11 +1519,17 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   cuenta), Tauri/Steam (instalar Rust, firma, cuenta de Steamworks) y crear la cuenta y la página de itch.io (guía en
   `docs/DISTRIBUCION.md`). Revisar con él: guion de la historia, medidas de la grúa torre y valores del juego de las
   fases 33–37 (ver Decisiones).
+- **Fase 44, par de los niveles 27–40 (aplicado con el visto bueno de Jesús)**: 27 600 → 1200 (guion 1206 s),
+  29 600 → 900 (685), 31 540 → 360 (173), 32 600 → 360 (198), 34 600 → 300 (109), 36 300 → 180 (95), 38 1200 → 1500
+  (1164), 39 900 → 480 (312); los demás sin cambio (28 720, 30 900, 33 420, 35 660, 37 240, 40 600). Los récords de
+  estrellas ya guardados no se recalculan. Otros hallazgos (sin tocar): en el 32 la falta del bulto pesado solo se evita acercando la grúa antes (a 13 m el
+  LMI llega al 114 %); en el 30 el guion da dos golpes al dejar el tercer tubo junto a los otros; en el 34 se puede
+  soltar la tubería desde el aire (1,4 m) sin falta; el 27 es largo: en 6 min cae el 85 % y lo que cuesta es lo último.
 - **Siguiente paso (3.0)**: plan en `FASES-3.md` (aprobado por Jesús como lista de ideas, sin elegir orden): bloque D
   (42 mando completo, 43 que se vea lo que pasa, 44 partidas completas por guion de los niveles 27–40, 45 motor IV),
   bloque E (46–50: contenido con lo que ya existe) y bloque F (51–55 grúas nuevas: **piden datos a Jesús antes de
-  modelar**; 56–59 con lo que ya hay). Jesús dejó **el mando para después** (pidió ideas de contenido primero); falta
-  que elija por qué fase empezar (se le propuso la 42 o la 46). Preguntar antes de empezar.
+  modelar**; 56–59 con lo que ya hay). Jesús dejó **el mando para después** (pidió ideas de contenido primero). La 44 está
+  hecha (PR de la rama `fase-44`); preguntar por cuál seguir.
 - Si el uso de Claude se acerca al límite en una tanda larga, Jesús pidió parar y programar seguir de madrugada (~4:00).
 - Rapier: si una versión nueva da las fuerzas de las juntas, cambiar la tensión medida por la real (comparando antes).
 - Posible mejora de carga: el `.wasm` empieza a bajar cuando ya llegó `app.js` (no se puede precargar desde

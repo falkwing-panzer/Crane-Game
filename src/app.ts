@@ -27,7 +27,7 @@ import { replayDef, replayOf, shareLink } from './share/replay';
 import { Recording } from './game/record';
 
 /** Una partida montada: lo que hay que desmontar al cambiar de nivel o de grúa */
-interface Mounted {
+export interface Mounted {
   ses: Session;
   game: GameStep;
   view: Presenter;
