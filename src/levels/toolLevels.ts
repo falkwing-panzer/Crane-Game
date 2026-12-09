@@ -18,7 +18,7 @@ export const toolCrate = (kind: ToolKind, x: number, z: number): LevelCrate => {
 
 /** 27. Demolición: derribar un muro viejo con la bola sin que salga escombro de la zona vallada */
 export const DEMOLITION: Level = {
-  name: 'Demolición con bola', type: 'Accesorios', par: 600, wind: [2, 1, 90], ground: '#4a4740',
+  name: 'Demolición con bola', type: 'Accesorios', par: 1200, wind: [2, 1, 90], ground: '#4a4740',
   cranes: ['crawler', 'large'], rec: 'crawler',
   why: { small: 'No puede balancear la bola', medium: 'No puede balancear la bola', rt: 'No puede balancear la bola', at300: 'Demasiado grande para esta parcela', at450: 'Demasiado grande para esta parcela', xl: 'Demasiado grande para esta parcela', at650: 'Demasiado grande para esta parcela', lr: 'Demasiado grande para esta parcela', sk: 'No puede balancear la bola' },
   start: { x: 18, z: 32, h: 0 },
@@ -57,7 +57,7 @@ export const CLAMSHELL: Level = {
 
 /** 29. Electroimán: chatarra del desguace al contenedor */
 export const SCRAPYARD: Level = {
-  name: 'Desguace con electroimán', type: 'Accesorios', par: 600, wind: [2, 1, 0], ground: '#3f3d3a',
+  name: 'Desguace con electroimán', type: 'Accesorios', par: 900, wind: [2, 1, 0], ground: '#3f3d3a',
   cranes: ['medium', 'large', 'crawler'], rec: 'medium',
   why: { small: 'Capacidad insuficiente con el imán', rt: 'No cabe entre las pilas', at300: 'Demasiado grande para el desguace', at450: 'Demasiado grande para el desguace', xl: 'Demasiado grande para el desguace', at650: 'Demasiado grande para el desguace', lr: 'Demasiado grande para el desguace', sk: 'No lleva electroimán' },
   start: { x: 22, z: 32, h: 0 },

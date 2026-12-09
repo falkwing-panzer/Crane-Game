@@ -10,7 +10,7 @@ const NO_FIT = 'Demasiado grande para esta obra';
 
 /** 31. Centro de gravedad descentrado: tres puntos de enganche marcados en cada carga; solo uno la sube nivelada */
 export const OFFSET_COG: Level = {
-  name: 'Carga descentrada', type: 'Cargas difíciles', par: 540, wind: [2, 1, 90], ground: '#4a4842',
+  name: 'Carga descentrada', type: 'Cargas difíciles', par: 360, wind: [2, 1, 90], ground: '#4a4842',
   cranes: ['medium', 'large'], rec: 'medium',
   why: { small: 'Capacidad insuficiente a ese radio', rt: 'No cabe entre las cajas', xl: NO_FIT, at300: NO_FIT, at450: NO_FIT, at650: NO_FIT, crawler: NO_FIT, lr: NO_FIT, sk: 'No llega con la carga' },
   start: { x: 22, z: 28, h: 0 },
@@ -30,7 +30,7 @@ export const OFFSET_COG: Level = {
 
 /** 32. Peso desconocido: el albarán dice una cosa y la tensión del cable otra */
 export const WRONG_NOTE: Level = {
-  name: 'Albarán equivocado', type: 'Cargas difíciles', par: 600, wind: [2, 1, 0], ground: '#46443e',
+  name: 'Albarán equivocado', type: 'Cargas difíciles', par: 360, wind: [2, 1, 0], ground: '#46443e',
   cranes: ['medium'], rec: 'medium',
   why: { small: 'Capacidad insuficiente a ese radio', large: 'Con más grúa no se nota el error del albarán (aproximación del juego)', rt: 'No cabe junto a los palés', xl: NO_FIT, at300: NO_FIT, at450: NO_FIT, at650: NO_FIT, crawler: NO_FIT, lr: NO_FIT, sk: 'No llega con la carga' },
   start: { x: 24, z: 28, h: 0 },
@@ -68,7 +68,7 @@ export const SLOSH_TANK: Level = {
 
 /** 34. Tubería por tramos: se dobla si se levanta de un punto; con el balancín, no */
 export const FLEX_PIPE: Level = {
-  name: 'Tubería por tramos', type: 'Cargas difíciles', par: 600, wind: [2, 1, 90], ground: '#4a4740',
+  name: 'Tubería por tramos', type: 'Cargas difíciles', par: 300, wind: [2, 1, 90], ground: '#4a4740',
   cranes: ['medium', 'large'], rec: 'medium',
   why: { small: 'Capacidad insuficiente con el balancín', rt: 'No cabe junto a la tubería', xl: NO_FIT, at300: NO_FIT, at450: NO_FIT, at650: NO_FIT, crawler: NO_FIT, lr: NO_FIT, sk: 'No lleva balancín' },
   start: { x: 22, z: 28, h: 0 },

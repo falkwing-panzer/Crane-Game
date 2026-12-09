@@ -1519,11 +1519,10 @@ contradiga lo anterior. Mantenerla corta: lo que ya dice el código o el histori
   cuenta), Tauri/Steam (instalar Rust, firma, cuenta de Steamworks) y crear la cuenta y la página de itch.io (guía en
   `docs/DISTRIBUCION.md`). Revisar con él: guion de la historia, medidas de la grúa torre y valores del juego de las
   fases 33–37 (ver Decisiones).
-- **Fase 44, par de los niveles 27–40 (propuesta sin aplicar, para Jesús)**. Tiempo del guion → par actual:
-  27 1206 s → 600 (corto: proponer 1200); 28 384 → 720; 29 685 → 600 (corto: 900); 30 711 → 900; 31 173 → 540
-  (holgado: 360); 32 198 → 600 (holgado: 360); 33 255 → 420; 34 109 → 600 (muy holgado: 300); 35 419 → 660; 36 95
-  → 300 (holgado: 180); 37 147 → 240 (límite 360); 38 1164 → 1200 (justo: 1500); 39 312 → 900 (muy holgado: 480);
-  40 396 → 600. Otros hallazgos: en el 32 la falta del bulto pesado solo se evita acercando la grúa antes (a 13 m el
+- **Fase 44, par de los niveles 27–40 (aplicado con el visto bueno de Jesús)**: 27 600 → 1200 (guion 1206 s),
+  29 600 → 900 (685), 31 540 → 360 (173), 32 600 → 360 (198), 34 600 → 300 (109), 36 300 → 180 (95), 38 1200 → 1500
+  (1164), 39 900 → 480 (312); los demás sin cambio (28 720, 30 900, 33 420, 35 660, 37 240, 40 600). Los récords de
+  estrellas ya guardados no se recalculan. Otros hallazgos (sin tocar): en el 32 la falta del bulto pesado solo se evita acercando la grúa antes (a 13 m el
   LMI llega al 114 %); en el 30 el guion da dos golpes al dejar el tercer tubo junto a los otros; en el 34 se puede
   soltar la tubería desde el aire (1,4 m) sin falta; el 27 es largo: en 6 min cae el 85 % y lo que cuesta es lo último.
 - **Siguiente paso (3.0)**: plan en `FASES-3.md` (aprobado por Jesús como lista de ideas, sin elegir orden): bloque D
